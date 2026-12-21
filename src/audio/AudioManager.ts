@@ -33,6 +33,14 @@ export class AudioManager implements SoundPlayer {
     if (this.context.state === "suspended") void this.context.resume();
   }
 
+  suspend(): void {
+    if (this.context && this.context.state === "running") void this.context.suspend();
+  }
+
+  resume(): void {
+    if (this.context && this.context.state !== "running") void this.context.resume();
+  }
+
   play(sound: NoiseSource): void {
     const tone = TONES[sound];
     if (!this.context || !tone) return;
@@ -50,12 +58,11 @@ export class AudioManager implements SoundPlayer {
   }
 
   attachUnlock(target: UnlockTarget): void {
+    const events = ["keydown", "pointerdown", "touchend"];
     const handler = (): void => {
       this.unlock();
-      target.removeEventListener("keydown", handler);
-      target.removeEventListener("pointerdown", handler);
+      for (const type of events) target.removeEventListener(type, handler);
     };
-    target.addEventListener("keydown", handler);
-    target.addEventListener("pointerdown", handler);
+    for (const type of events) target.addEventListener(type, handler);
   }
 }

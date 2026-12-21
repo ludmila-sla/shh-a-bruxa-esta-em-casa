@@ -62,6 +62,8 @@ export function actionForKey(code: string, keyMap: KeyMap = DEFAULT_KEY_MAP): In
 
 export class InputManager {
   private readonly heldKeys = new Set<string>();
+  private readonly virtualActions = new Set<InputAction>();
+  private analog: MoveAxes | undefined;
   private readonly pressedThisFrame = new Set<InputAction>();
   private readonly listeners = new Set<ActionListener>();
   private attachedTarget: KeyTarget | undefined;
@@ -91,7 +93,28 @@ export class InputManager {
     return () => this.listeners.delete(listener);
   }
 
+  setVirtualAction(action: InputAction, active: boolean): void {
+    const wasActive = this.isActive(action);
+    if (active) this.virtualActions.add(action);
+    else this.virtualActions.delete(action);
+    const nowActive = this.isActive(action);
+    if (nowActive === wasActive) return;
+    if (nowActive) this.pressedThisFrame.add(action);
+    this.emit(action, nowActive);
+  }
+
+  setAnalogMove(x: number, z: number): void {
+    const length = Math.hypot(x, z);
+    if (!Number.isFinite(length) || length === 0) {
+      this.analog = undefined;
+      return;
+    }
+    const scale = length > 1 ? 1 / length : 1;
+    this.analog = { x: x * scale, z: z * scale };
+  }
+
   isActive(action: InputAction): boolean {
+    if (this.virtualActions.has(action)) return true;
     for (const code of this.heldKeys) {
       if (actionForKey(code, this.keyMap) === action) return true;
     }
@@ -113,7 +136,10 @@ export class InputManager {
   }
 
   getMoveAxes(): MoveAxes {
-    return computeMoveAxes(this.getState());
+    const digital = computeMoveAxes(this.getState());
+    const analog = this.analog;
+    if (!analog) return digital;
+    return Math.hypot(analog.x, analog.z) >= Math.hypot(digital.x, digital.z) ? analog : digital;
   }
 
   private readonly onKeyDown = (event: KeyEventLike): void => {
@@ -146,6 +172,8 @@ export class InputManager {
   private releaseAll(): void {
     const active = ALL_ACTIONS.filter((action) => this.isActive(action));
     this.heldKeys.clear();
+    this.virtualActions.clear();
+    this.analog = undefined;
     for (const action of active) this.emit(action, false);
   }
 

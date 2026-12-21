@@ -4,7 +4,7 @@ Jogo de furtividade em terceira pessoa, com humor e clima de Halloween, que roda
 
 Você invadiu sem querer a mansão de uma bruxa. Ela está em casa, patrulha os cômodos e vai te pegar se te vir. Ande devagar, faça pouco barulho, esconda-se e escape sem ser descoberto. Não há combate nem enigmas: a única arma é a cautela.
 
-> Estado: protótipo da Fase 1 (uma sala greybox com blocos simples, sem arte final). O design completo do jogo está em [`docs/DESIGN.md`](docs/DESIGN.md).
+> Estado: protótipo da Fase 1 (uma sala greybox com blocos simples, sem arte final). O design completo do jogo é mantido localmente, fora do repositório.
 
 ## Como jogar
 
@@ -15,6 +15,8 @@ Você invadiu sem querer a mansão de uma bruxa. Ela está em casa, patrulha os 
 | Agachar (mais lento) | `Ctrl` ou `C` |
 | Interagir: abrir/fechar porta, entrar/sair do armário, reiniciar após ser pego | `E` ou `Espaço` |
 | Girar a câmera | mouse (arrastar) |
+
+No celular (tela de toque, na horizontal): arraste no lado esquerdo para andar (joystick), arraste no lado direito para girar a câmera, e use os botões Interagir, Correr e Agachar. Toque na tela para reiniciar após ser pego.
 
 O HUD no canto superior esquerdo mostra a dica de interação e os últimos ruídos gerados (útil para depuração).
 
@@ -59,4 +61,4 @@ src/
 - **Fase 1 (atual):** mover, evitar a bruxa, esconder-se, ser capturado e reiniciar.
 - **Fases 2 a 6:** agachar/correr com ruído real, estados da bruxa (investigar, procurar, perseguir), distrações arremessáveis, mansão de vários andares, personagens, eventos cômicos, áudio real e cooperativo (PC + celular).
 
-O planejamento e o registro de cada etapa estão em [`docs/dev-workflow/`](docs/dev-workflow/).
+O planejamento e o registro de cada etapa são mantidos localmente, fora do repositório.

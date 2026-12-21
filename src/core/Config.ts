@@ -52,6 +52,9 @@ export const Config = {
     },
     captureDistance: 1.2,
   },
+  render: {
+    touchMaxResolution: 1.5,
+  },
   player: {
     walkSpeed: 2.2,
     runSpeed: 4.2,

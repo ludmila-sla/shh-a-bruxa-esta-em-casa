@@ -161,3 +161,69 @@ describe("computeMoveAxes", () => {
     expect(computeMoveAxes(state)).toEqual({ x: 0, z: 0 });
   });
 });
+
+describe("fontes virtuais", () => {
+  it("ação virtual dispara wasPressed e onChange como a tecla", () => {
+    const { input, events } = setup();
+    input.setVirtualAction("interact", true);
+    expect(input.wasPressed("interact")).toBe(true);
+    expect(input.isActive("interact")).toBe(true);
+    input.setVirtualAction("interact", true);
+    input.setVirtualAction("interact", false);
+    expect(input.isActive("interact")).toBe(false);
+    expect(events).toEqual([
+      ["interact", true],
+      ["interact", false],
+    ]);
+  });
+
+  it("tecla e ação virtual na mesma ação só desativam quando ambas soltam", () => {
+    const { target, input, events } = setup();
+    target.fire("keydown", "KeyE");
+    input.setVirtualAction("interact", true);
+    input.setVirtualAction("interact", false);
+    expect(input.isActive("interact")).toBe(true);
+    target.fire("keyup", "KeyE");
+    expect(events).toEqual([
+      ["interact", true],
+      ["interact", false],
+    ]);
+  });
+
+  it("analógico fora da zona morta define os eixos e é limitado a 1", () => {
+    const { input } = setup();
+    input.setAnalogMove(0.5, 0);
+    expect(input.getMoveAxes()).toEqual({ x: 0.5, z: 0 });
+    input.setAnalogMove(3, 4);
+    const axes = input.getMoveAxes();
+    expect(Math.hypot(axes.x, axes.z)).toBeCloseTo(1);
+    input.setAnalogMove(0, 0);
+    expect(input.getMoveAxes()).toEqual({ x: 0, z: 0 });
+  });
+
+  it("teclado e toque simultâneos não se anulam", () => {
+    const { target, input } = setup();
+    target.fire("keydown", "KeyA");
+    input.setAnalogMove(0.4, 0);
+    expect(input.getMoveAxes()).toEqual({ x: -1, z: 0 });
+    input.setAnalogMove(0, 1);
+    expect(input.getMoveAxes()).toEqual({ x: 0, z: 1 });
+  });
+
+  it("entrada analógica inválida é ignorada", () => {
+    const { input } = setup();
+    input.setAnalogMove(Number.NaN, 1);
+    expect(input.getMoveAxes()).toEqual({ x: 0, z: 0 });
+  });
+
+  it("blur zera teclas, ações virtuais e analógico", () => {
+    const { target, input, events } = setup();
+    target.fire("keydown", "KeyW");
+    input.setVirtualAction("run", true);
+    input.setAnalogMove(1, 0);
+    target.fire("blur");
+    expect(input.isActive("run")).toBe(false);
+    expect(input.getMoveAxes()).toEqual({ x: 0, z: 0 });
+    expect(events.filter(([, on]) => !on).map(([a]) => a).sort()).toEqual(["moveForward", "run"]);
+  });
+});

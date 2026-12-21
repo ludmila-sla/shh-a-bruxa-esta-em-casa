@@ -12,7 +12,10 @@ import { NoiseSystem } from "../world/NoiseSystem";
 import { Witch } from "../witch/Witch";
 import { AudioManager } from "../audio/AudioManager";
 import { CaptureScreen, DebugHud } from "../ui/HUD";
+import { TouchUI } from "../ui/TouchUI";
+import { applyCameraDrag } from "../input/CameraDrag";
 import { GameState, isDetected } from "./GameState";
+import { hardwareScalingLevel, isPortrait } from "./Render";
 import { CAMERA_MIN_RADIUS, resolveCameraRadius } from "../player/CameraRig";
 
 const CAMERA_RADIUS = 3.5;
@@ -26,9 +29,13 @@ export class Game {
   private readonly audio = new AudioManager();
   private elapsed = 0;
   private readonly witch: Witch;
+  private readonly touch: boolean;
+  private paused = false;
 
-  constructor(canvas: HTMLCanvasElement, input: InputManager) {
-    this.engine = new Engine(canvas, true);
+  constructor(canvas: HTMLCanvasElement, input: InputManager, touch = false) {
+    this.touch = touch;
+    this.engine = new Engine(canvas, !touch);
+    this.engine.setHardwareScalingLevel(hardwareScalingLevel(window.devicePixelRatio, touch));
     this.scene = new Scene(this.engine);
     this.scene.clearColor = new Color4(0.04, 0.035, 0.07, 1);
 
@@ -48,12 +55,30 @@ export class Game {
     camera.minZ = 0.1;
     camera.lockedTarget = player.cameraFocus;
     camera.attachControl(canvas, true);
+    if (touch) camera.inputs.removeByType("ArcRotateCameraPointersInput");
 
     this.witch = new Witch(this.scene, level.witchWaypoints);
     this.audio.attachUnlock(window);
-    const hud = new DebugHud(document.body);
+    const hud = new DebugHud(document.body, touch);
 
-    const captureScreen = new CaptureScreen(document.body);
+    const tapRestart = (): void => {
+      input.setVirtualAction("interact", true);
+      input.setVirtualAction("interact", false);
+    };
+    const captureScreen = new CaptureScreen(document.body, { touch, onTap: tapRestart });
+    const touchUI = touch
+      ? new TouchUI(document.body, input, {
+          onCameraDrag: (dx, dy) => {
+            const next = applyCameraDrag({ alpha: camera.alpha, beta: camera.beta }, dx, dy, {
+              sensitivity: 0.005,
+              minBeta: camera.lowerBetaLimit ?? 0.4,
+              maxBeta: camera.upperBetaLimit ?? 1.35,
+            });
+            camera.alpha = next.alpha;
+            camera.beta = next.beta;
+          },
+        })
+      : undefined;
     const state = new GameState();
     const restart = (): void => {
       level.door.reset();
@@ -63,6 +88,7 @@ export class Game {
       this.noise.clear();
       state.restart();
       captureScreen.setVisible(false);
+      touchUI?.setVisible(true);
     };
 
     this.controller = new PlayerController(player, input, () => camera.alpha);
@@ -99,14 +125,27 @@ export class Game {
       if (detected) {
         state.capture(this.elapsed);
         captureScreen.setVisible(true);
+        touchUI?.setVisible(false);
       }
-      const hint = player.isHidden ? "[E] sair do armário" : nearSpot ? "[E] esconder-se" : canOpen ? "[E] porta" : "";
+      const action = player.isHidden ? "sair do armário" : nearSpot ? "esconder-se" : canOpen ? "porta" : "";
+      touchUI?.setInteractLabel(action ? action[0]!.toUpperCase() + action.slice(1) : "");
+      const hint = action ? `[E] ${action}` : "";
       hud.render(this.noise.recent(this.elapsed), this.elapsed, hint);
     });
   }
 
   start(): void {
-    this.engine.runRenderLoop(() => this.scene.render());
-    window.addEventListener("resize", () => this.engine.resize());
+    this.engine.runRenderLoop(() => {
+      if (this.paused || (this.touch && isPortrait(window.innerWidth, window.innerHeight))) return;
+      this.scene.render();
+    });
+    const resize = (): void => this.engine.resize();
+    window.addEventListener("resize", resize);
+    window.addEventListener("orientationchange", resize);
+    document.addEventListener("visibilitychange", () => {
+      this.paused = document.hidden;
+      if (this.paused) this.audio.suspend();
+      else this.audio.resume();
+    });
   }
 }
