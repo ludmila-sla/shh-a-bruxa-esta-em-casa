@@ -53,6 +53,7 @@ describe("colisões do greybox", () => {
   it("atravessa a porta aberta para o corredor mas não a parede do fundo", () => {
     const { scene, player, level } = setup();
     level.door.toggle({ record: () => ({}) } as never, { play: () => {} }, "test", 0);
+    player.reset(new Vector3(-3, 0, 0));
     for (let i = 0; i < 300; i++) {
       player.move({ x: 0.1, z: 0 }, 0.016);
       scene.render();

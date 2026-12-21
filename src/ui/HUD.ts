@@ -13,7 +13,7 @@ export class DebugHud {
     this.element = parent.ownerDocument.createElement("pre");
     if (hidden) this.element.hidden = true;
     this.element.style.cssText =
-      "position:fixed;top:8px;left:8px;margin:0;padding:6px 8px;color:#d8cfe8;background:#0b0912aa;font:12px monospace;pointer-events:none;white-space:pre";
+      "position:fixed;top:8px;left:8px;margin:0;padding:6px 8px;color:#e8c98a;background:#0b0912aa;font:12px monospace;pointer-events:none;white-space:pre";
     parent.appendChild(this.element);
   }
 
@@ -32,11 +32,11 @@ export class CaptureScreen {
     this.touch = options.touch ?? false;
     this.element = parent.ownerDocument.createElement("div");
     this.element.style.cssText =
-      "position:fixed;z-index:20;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#f3e6ff;background:#1a0510dd;font:bold 36px sans-serif;text-align:center;pointer-events:none;user-select:none;-webkit-user-select:none";
+      "position:fixed;z-index:20;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#f3e6ff;background:radial-gradient(ellipse at center,#2a0612cc 0%,#12030af0 100%);text-shadow:0 0 18px #c8203c,0 2px 2px #000;font:bold 40px Georgia,'Times New Roman',serif;letter-spacing:2px;text-align:center;pointer-events:none;user-select:none;-webkit-user-select:none";
     const title = parent.ownerDocument.createElement("div");
     title.textContent = "A bruxa te pegou!";
     const hint = parent.ownerDocument.createElement("div");
-    hint.style.cssText = "font:18px sans-serif";
+    hint.style.cssText = "font:italic 20px Georgia,serif;color:#ffb347;text-shadow:0 0 8px #c4500f";
     hint.textContent = this.touch ? "Toque para tentar de novo" : "Pressione E ou Espaço para tentar de novo";
     this.element.append(title, hint);
     if (this.touch && options.onTap) {

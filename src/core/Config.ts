@@ -51,6 +51,7 @@ export const Config = {
       eyeHeight: 1.6,
     },
     captureDistance: 1.2,
+    spawnGraceSeconds: 6,
   },
   render: {
     touchMaxResolution: 1.5,

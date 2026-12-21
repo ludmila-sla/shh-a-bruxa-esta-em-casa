@@ -11,7 +11,7 @@ import { approachAngle } from "../player/Player";
 import { isWithinCone } from "./Vision";
 import { WitchAI, type Point2 } from "./WitchAI";
 
-const WITCH_HEIGHT = 1.9;
+export const WITCH_HEIGHT = 1.9;
 const WITCH_RADIUS = 0.4;
 const TURN_RATE = 8;
 

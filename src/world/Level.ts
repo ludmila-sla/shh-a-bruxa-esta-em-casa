@@ -51,7 +51,7 @@ export function buildGreyboxLevel(scene: Scene): Level {
   solid(scene, "hiding-wardrobe", new Vector3(-6.5, 1.1, 3.4), 1.2, 2.2, 0.8, wardrobeMaterial);
   const hidingSpot = new HidingSpot({ x: -6.5, y: 0, z: 3.4 }, { x: -6.5, z: 2.4 });
 
-  return { spawn: new Vector3(-3, 0, 0), door: buildDoor(scene), hidingSpot, witchWaypoints: WITCH_WAYPOINTS };
+  return { spawn: new Vector3(-6.5, 0, 1.4), door: buildDoor(scene), hidingSpot, witchWaypoints: WITCH_WAYPOINTS };
 }
 
 function solidMaterial(scene: Scene, name: string, color: Color3): StandardMaterial {

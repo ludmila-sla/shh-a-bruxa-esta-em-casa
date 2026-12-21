@@ -46,6 +46,11 @@ export class Player {
     return this.hiddenState;
   }
 
+  hideCollider(): void {
+    this.mesh.isVisible = false;
+    this.nose.isVisible = false;
+  }
+
   hideAt(point: { readonly x: number; readonly z: number }): void {
     this.hiddenState = true;
     this.mesh.checkCollisions = false;

@@ -18,7 +18,7 @@ export interface TouchUIOptions {
 }
 
 const BUTTON_CSS =
-  "position:absolute;min-width:64px;height:64px;padding:0 12px;border-radius:32px;border:2px solid #d8cfe8aa;background:#1a1330aa;color:#f3e6ff;font:bold 15px sans-serif;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none";
+  "position:absolute;min-width:64px;height:64px;padding:0 12px;border-radius:32px;border:2px solid #c9a24acc;background:#4a0f1fcc;color:#ffe9b8;font:bold 15px Georgia,serif;box-shadow:0 0 10px #000a;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none";
 
 export class TouchUI {
   private readonly root: HTMLElement;
@@ -47,10 +47,10 @@ export class TouchUI {
 
     this.base = doc.createElement("div");
     this.base.style.cssText =
-      "position:fixed;display:none;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid #d8cfe880;background:#1a133055;pointer-events:none";
+      "position:fixed;display:none;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid #c9a24a80;background:#2a0f1a55;pointer-events:none";
     this.knob = doc.createElement("div");
     this.knob.style.cssText =
-      "position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#d8cfe8aa";
+      "position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#c9a24aaa";
     this.base.appendChild(this.knob);
 
     this.interactButton = this.button(doc, "Interagir", "interact", "right:24px;bottom:calc(24px + env(safe-area-inset-bottom))");

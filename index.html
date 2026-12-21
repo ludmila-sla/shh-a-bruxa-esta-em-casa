@@ -51,10 +51,17 @@
           display: flex;
         }
       }
+      #vignette {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(ellipse at center, transparent 55%, #05030acc 100%);
+      }
     </style>
   </head>
   <body>
     <canvas id="game-canvas"></canvas>
+    <div id="vignette"></div>
     <div id="rotate-warning">Gire o aparelho para jogar na horizontal</div>
     <script type="module" src="/src/main.ts"></script>
   </body>
