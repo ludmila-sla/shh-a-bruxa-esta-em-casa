@@ -1,6 +1,8 @@
 import { Config, type NoiseSource } from "../core/Config";
 import type { NoiseEvent, NoiseSystem, Point3 } from "./NoiseSystem";
 
+export const SAME_FLOOR_REACH = 2.2;
+
 export interface SoundPlayer {
   play(sound: NoiseSource): void;
 }
@@ -20,6 +22,7 @@ export class Door {
   }
 
   canInteract(from: Point3): boolean {
+    if (Math.abs(from.y - this.position.y) > SAME_FLOOR_REACH) return false;
     return Math.hypot(from.x - this.position.x, from.z - this.position.z) <= Config.player.interactDistance;
   }
 

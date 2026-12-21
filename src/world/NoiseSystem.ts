@@ -1,5 +1,7 @@
 import { Config, type NoiseLevel, type NoiseSource } from "../core/Config";
 
+const FLOOR_STEP = 3.4;
+
 export interface Point3 {
   readonly x: number;
   readonly y: number;
@@ -49,7 +51,9 @@ export class NoiseSystem {
       if (event.intensity < Config.noise.investigateThreshold) return false;
       const dx = event.position.x - position.x;
       const dz = event.position.z - position.z;
-      return Math.hypot(dx, dz) <= event.radius;
+      const floors = Math.abs(event.position.y - position.y) / FLOOR_STEP;
+      const penalty = Math.round(floors) * Config.stealth.floorNoisePenalty;
+      return Math.hypot(dx, dz) + penalty <= event.radius;
     });
   }
 

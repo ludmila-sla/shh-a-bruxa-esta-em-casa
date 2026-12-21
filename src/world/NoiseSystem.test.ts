@@ -67,4 +67,14 @@ describe("Door", () => {
     expect(door.canInteract({ x: Config.player.interactDistance - 0.1, y: 0, z: 0 })).toBe(true);
     expect(door.canInteract({ x: Config.player.interactDistance + 0.1, y: 0, z: 0 })).toBe(false);
   });
+
+  it("aplica penalidade por andar de diferença no alcance do ruído", () => {
+    const noise = new NoiseSystem();
+    noise.record(origin, "doorRusty", "player", 0);
+    const radius = Config.noise.radius.high;
+    const penalty = Config.stealth.floorNoisePenalty;
+    expect(noise.audibleAt({ x: radius - penalty - 0.1, y: 3.4, z: 0 }, 1)).toHaveLength(1);
+    expect(noise.audibleAt({ x: radius - penalty + 0.1, y: 3.4, z: 0 }, 1)).toHaveLength(0);
+    expect(noise.audibleAt({ x: radius - penalty + 0.1, y: 0, z: 0 }, 1)).toHaveLength(1);
+  });
 });

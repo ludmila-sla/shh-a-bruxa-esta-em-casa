@@ -5,7 +5,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 import { buildGreyboxLevel } from "../world/Level";
 import { Player } from "./Player";
-import { CAMERA_MIN_RADIUS, CAMERA_WALL_MARGIN, clampCameraRadius, resolveCameraRadius } from "./CameraRig";
+import { CAMERA_MIN_RADIUS, CAMERA_WALL_MARGIN, capRadiusToCeiling, clampCameraRadius, resolveCameraRadius } from "./CameraRig";
 
 const ALPHA = -Math.PI / 2;
 const BETA = Math.PI / 3;
@@ -68,5 +68,23 @@ describe("câmera contra paredes (REV-005)", () => {
     scene.render();
     const focus = player.cameraFocus.getAbsolutePosition();
     expect(resolveCameraRadius(scene, focus, ALPHA, BETA, DESIRED, [player.mesh])).toBe(DESIRED);
+  });
+});
+
+
+describe("capRadiusToCeiling", () => {
+  it("não limita sem teto ou com a câmera abaixo do foco", () => {
+    expect(capRadiusToCeiling(1, 0.5, Number.POSITIVE_INFINITY, 3.5)).toBe(3.5);
+    expect(capRadiusToCeiling(1, 2, 3, 3.5)).toBe(3.5);
+  });
+
+  it("encurta o raio para que a câmera fique abaixo do teto", () => {
+    const radius = capRadiusToCeiling(1.4, 0.4, 3, 3.5);
+    expect(radius).toBeLessThan(3.5);
+    expect(1.4 + radius * Math.cos(0.4)).toBeLessThanOrEqual(3 - 0.25 + 1e-9);
+  });
+
+  it("respeita o raio mínimo", () => {
+    expect(capRadiusToCeiling(2.9, 0.4, 3, 3.5)).toBe(0.3);
   });
 });

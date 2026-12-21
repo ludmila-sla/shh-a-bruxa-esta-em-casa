@@ -8,12 +8,16 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "relay": "node server/relay.mjs"
   },
   "dependencies": {
-    "@babylonjs/core": "^9.40.0"
+    "@babylonjs/core": "^9.40.0",
+    "@babylonjs/loaders": "^9.40.0",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
+    "@types/ws": "^8.18.2",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^4.1.12"

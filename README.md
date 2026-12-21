@@ -39,26 +39,43 @@ npm run dev        # servidor de desenvolvimento (Vite)
 npm test           # testes (Vitest)
 npm run typecheck  # checagem de tipos
 npm run build      # build de produção em dist/
+npm run relay      # relay do modo cooperativo (porta 8787, ou PORT)
 ```
+
+### Cooperativo
+
+O anfitrião cria uma sala e até 4 amigos entram pelo código. A bruxa roda só no anfitrião; os convidados recebem o estado dela pelo relay (`server/relay.mjs`, WebSocket). Para jogar em rede local:
+
+1. `npm run relay` na máquina que será o servidor.
+2. Abrir o jogo com a variável `VITE_RELAY_URL` apontando para ele (por exemplo `VITE_RELAY_URL=ws://192.168.0.10:8787 npm run dev`). Sem a variável, o cliente usa `ws://localhost:8787`.
+
+A hospedagem pública do relay ainda não foi decidida. A dependência `ws` existe só para o relay (Node não traz servidor WebSocket).
+
+Arte e licenças: [`ASSETS.md`](ASSETS.md).
 
 ## Tecnologia
 
-TypeScript, [Babylon.js](https://www.babylonjs.com/) (somente `@babylonjs/core`) e Vite. Os parâmetros de ajuste (velocidades, cone de visão, intensidade e raio de ruído) ficam em [`src/core/Config.ts`](src/core/Config.ts).
+TypeScript, [Babylon.js](https://www.babylonjs.com/) (`@babylonjs/core` e `@babylonjs/loaders`), Vite e `ws` (relay). Os parâmetros de ajuste (velocidades, cone de visão, intensidade e raio de ruído) ficam em [`src/core/Config.ts`](src/core/Config.ts).
 
 ```
 src/
-  core/    Game (laço principal), Config, GameState (JOGANDO/CAPTURADO)
-  input/   mapeamento de teclas para ações
+  core/    Game (laço principal), Config, GameState, World
+  game/    objetivo, furtividade, eventos cômicos, configurações
+  input/   teclado, toque e mapeamento de ações
   player/  jogador, controle de movimento, câmera 3ª pessoa
-  witch/   bruxa, patrulha (WitchAI) e visão (cone + raycast)
-  world/   nível greybox, porta, esconderijo, sistema de ruído
-  audio/   áudio mínimo
-  ui/      HUD e tela de captura
+  witch/   bruxa, WitchBrain (estados), Navigator e visão
+  world/   mansão (grade, layout, mobília), porta, esconderijo, ruído
+  art/     personagens GLB, animação, texturas e atmosfera
+  assets/  carregamento dos GLB e biblioteca de props
+  net/     cliente do relay, protocolo, interpolação, jogadores remotos
+  audio/   áudio gerado por código
+  ui/      menu, HUD e telas
+server/    relay de salas (Node + ws)
 ```
 
 ## Roteiro
 
-- **Fase 1 (atual):** mover, evitar a bruxa, esconder-se, ser capturado e reiniciar.
-- **Fases 2 a 6:** agachar/correr com ruído real, estados da bruxa (investigar, procurar, perseguir), distrações arremessáveis, mansão de vários andares, personagens, eventos cômicos, áudio real e cooperativo (PC + celular).
+- **Atual:** mansão de 3 andares, bruxa com estados, objetivo (chave e porta principal), personagens, eventos cômicos, áudio e cooperativo (PC + celular).
+- **Pendente:** publicação do relay, teste em aparelho real e playtest completo.
 
 O planejamento e o registro de cada etapa são mantidos localmente, fora do repositório.

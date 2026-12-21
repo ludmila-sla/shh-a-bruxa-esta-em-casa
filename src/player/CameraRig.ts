@@ -36,3 +36,15 @@ export function resolveCameraRadius(
   const hit = scene.pickWithRay(ray, (mesh) => mesh.checkCollisions && !ignored.some((ignore) => mesh === ignore || mesh.isDescendantOf(ignore)));
   return clampCameraRadius(desired, hit?.hit ? hit.distance : null);
 }
+
+/**
+ * Raio máximo da câmera para que ela não ultrapasse o teto.
+ * @param focusY altura do ponto focado
+ * @param beta ângulo polar da câmera (0 = diretamente acima)
+ * @param ceilingY altura da face inferior do teto sobre o jogador
+ */
+export function capRadiusToCeiling(focusY: number, beta: number, ceilingY: number, desired: number, margin: number = CAMERA_WALL_MARGIN): number {
+  const up = Math.cos(beta);
+  if (up <= 0.01 || !Number.isFinite(ceilingY)) return desired;
+  return Math.min(desired, Math.max(CAMERA_MIN_RADIUS, (ceilingY - margin - focusY) / up));
+}

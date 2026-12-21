@@ -5,7 +5,8 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 import { Config } from "../core/Config";
 import { Player } from "../player/Player";
-import { buildGreyboxLevel } from "../world/Level";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
+import { buildGrid } from "../world/mansion/Grid";
 import { isWithinCone } from "./Vision";
 import { Witch } from "./Witch";
 
@@ -42,49 +43,78 @@ describe("isWithinCone (yaw 0 = olhando para +z)", () => {
 function setup() {
   const scene = new Scene(new NullEngine());
   new FreeCamera("test-camera", Vector3.Zero(), scene);
-  const level = buildGreyboxLevel(scene);
-  const witch = new Witch(scene, level.witchWaypoints);
-  const player = new Player(scene, level.spawn);
-  return { scene, level, witch, player };
+  const grid = buildGrid();
+  const witch = new Witch(scene, grid, []);
+  const player = new Player(scene, { x: 0, z: 0 });
+  const sight = () => ({ mesh: player.mesh, hidden: player.isHidden });
+  return { scene, witch, player, sight };
+}
+
+function wall(scene: Scene, x: number, z: number, w: number, d: number, opaque: boolean) {
+  const box = MeshBuilder.CreateBox("wall", { width: w, height: 3, depth: d }, scene);
+  box.position.set(x, 1.5, z);
+  box.metadata = { opaque };
+  return box;
 }
 
 describe("Witch.canSee (raycast)", () => {
   it("vê o jogador com linha livre no cone", () => {
-    const { scene, witch, player } = setup();
+    const { scene, witch, player, sight } = setup();
     witch.mesh.position = new Vector3(-6, 0.95, 0);
     witch.mesh.rotation.y = Math.PI / 2;
     player.mesh.position = new Vector3(-2, 0.9, 0);
     scene.render();
-    expect(witch.canSee(player.mesh)).toBe(true);
+    expect(witch.canSee(sight())).toBe(true);
   });
 
-  it("não vê com a porta fechada entre os dois, mas vê com ela aberta", () => {
-    const { scene, level, witch, player } = setup();
+  it("não vê com parede opaca entre os dois", () => {
+    const { scene, witch, player, sight } = setup();
+    wall(scene, 0, 0, 0.2, 4, true);
     witch.mesh.position = new Vector3(-3, 0.95, 0);
     witch.mesh.rotation.y = Math.PI / 2;
     player.mesh.position = new Vector3(4, 0.9, 0);
     scene.render();
-    expect(witch.canSee(player.mesh)).toBe(false);
-    level.door.toggle({ record: () => ({}) } as never, { play: () => {} }, "test", 0);
-    scene.render();
-    expect(witch.canSee(player.mesh)).toBe(true);
+    expect(witch.canSee(sight())).toBe(false);
   });
 
-  it("não vê com parede entre os dois", () => {
-    const { scene, witch, player } = setup();
-    witch.mesh.position = new Vector3(-4, 0.95, 2);
-    witch.mesh.rotation.y = 0;
-    player.mesh.position = new Vector3(-4, 0.9, 6);
+  it("obstáculo sem opaque (porta aberta, colisor) não bloqueia a visão", () => {
+    const { scene, witch, player, sight } = setup();
+    const box = wall(scene, 0, 0, 0.2, 4, false);
+    box.checkCollisions = true;
+    witch.mesh.position = new Vector3(-3, 0.95, 0);
+    witch.mesh.rotation.y = Math.PI / 2;
+    player.mesh.position = new Vector3(4, 0.9, 0);
     scene.render();
-    expect(witch.canSee(player.mesh)).toBe(false);
+    expect(witch.canSee(sight())).toBe(true);
   });
 
   it("não vê o jogador atrás dela", () => {
-    const { scene, witch, player } = setup();
+    const { scene, witch, player, sight } = setup();
     witch.mesh.position = new Vector3(-6, 0.95, 0);
     witch.mesh.rotation.y = -Math.PI / 2;
     player.mesh.position = new Vector3(-2, 0.9, 0);
     scene.render();
-    expect(witch.canSee(player.mesh)).toBe(false);
+    expect(witch.canSee(sight())).toBe(false);
+  });
+
+  it("agachar reduz o alcance da visão e correr aumenta", () => {
+    const { scene, witch, player, sight } = setup();
+    witch.mesh.position = new Vector3(-8, 0.95, 0);
+    witch.mesh.rotation.y = Math.PI / 2;
+    player.mesh.position = new Vector3(-2.5, 0.9, 0);
+    scene.render();
+    expect(witch.canSee(sight(), 1)).toBe(true);
+    expect(witch.canSee(sight(), 0.5)).toBe(false);
+  });
+
+  it("escondido nunca é visto e andar diferente é ignorado", () => {
+    const { scene, witch, player } = setup();
+    witch.mesh.position = new Vector3(-6, 0.95, 0);
+    witch.mesh.rotation.y = Math.PI / 2;
+    player.mesh.position = new Vector3(-2, 0.9, 0);
+    scene.render();
+    expect(witch.canSee({ mesh: player.mesh, hidden: true })).toBe(false);
+    player.mesh.position = new Vector3(-2, 4.3, 0);
+    expect(witch.canSee({ mesh: player.mesh, hidden: false })).toBe(false);
   });
 });

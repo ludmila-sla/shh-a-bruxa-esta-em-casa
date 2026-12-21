@@ -12,15 +12,25 @@ export const PLAYER_HEIGHT = 1.8;
 export const PLAYER_RADIUS = 0.4;
 const TURN_RATE = 12;
 
+export type SurfaceFn = (x: number, z: number, feetY: number) => number | null;
+
+export interface Spot {
+  readonly x: number;
+  readonly y?: number;
+  readonly z: number;
+}
+
 export class Player {
   readonly mesh: Mesh;
+  surface: SurfaceFn | null = null;
+  moving = false;
   readonly cameraFocus: TransformNode;
   private readonly nose: Mesh;
   private hiddenState = false;
 
-  constructor(scene: Scene, start: Vector3) {
+  constructor(scene: Scene, start: Spot) {
     this.mesh = MeshBuilder.CreateCapsule("player", { height: PLAYER_HEIGHT, radius: PLAYER_RADIUS }, scene);
-    this.mesh.position = new Vector3(start.x, PLAYER_HEIGHT / 2, start.z);
+    this.mesh.position = new Vector3(start.x, (start.y ?? 0) + PLAYER_HEIGHT / 2, start.z);
     this.mesh.checkCollisions = true;
     this.mesh.ellipsoid = new Vector3(PLAYER_RADIUS, PLAYER_HEIGHT / 2, PLAYER_RADIUS);
 
@@ -51,31 +61,40 @@ export class Player {
     this.nose.isVisible = false;
   }
 
-  hideAt(point: { readonly x: number; readonly z: number }): void {
+  get feetY(): number {
+    return this.mesh.position.y - PLAYER_HEIGHT / 2;
+  }
+
+  hideAt(point: Spot): void {
     this.hiddenState = true;
     this.mesh.checkCollisions = false;
     this.mesh.isVisible = false;
     this.nose.isVisible = false;
-    this.mesh.position.set(point.x, PLAYER_HEIGHT / 2, point.z);
+    this.mesh.position.set(point.x, (point.y ?? this.feetY) + PLAYER_HEIGHT / 2, point.z);
   }
 
-  revealAt(point: { readonly x: number; readonly z: number }): void {
+  revealAt(point: Spot): void {
     this.hiddenState = false;
-    this.mesh.position.set(point.x, PLAYER_HEIGHT / 2, point.z);
+    this.mesh.position.set(point.x, (point.y ?? this.feetY) + PLAYER_HEIGHT / 2, point.z);
     this.mesh.checkCollisions = true;
     this.mesh.isVisible = true;
     this.nose.isVisible = true;
   }
 
-  reset(spawn: { readonly x: number; readonly z: number }): void {
+  reset(spawn: Spot): void {
     this.revealAt(spawn);
     this.mesh.rotation.y = 0;
   }
 
   move(vector: MoveVector, deltaSeconds: number): void {
-    if (vector.x === 0 && vector.z === 0) return;
+    this.moving = vector.x !== 0 || vector.z !== 0;
+    if (!this.moving) return;
+    const before = this.mesh.position.clone();
+    const feet = this.feetY;
     this.mesh.moveWithCollisions(new Vector3(vector.x, 0, vector.z));
-    this.mesh.position.y = PLAYER_HEIGHT / 2;
+    const ground = this.surface ? this.surface(this.mesh.position.x, this.mesh.position.z, feet) : feet;
+    if (ground === null) this.mesh.position.copyFrom(before);
+    else this.mesh.position.y = ground + PLAYER_HEIGHT / 2;
     const targetYaw = Math.atan2(vector.x, vector.z);
     this.mesh.rotation.y = approachAngle(this.mesh.rotation.y, targetYaw, TURN_RATE * deltaSeconds);
   }

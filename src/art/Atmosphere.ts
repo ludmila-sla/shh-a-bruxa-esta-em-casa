@@ -23,7 +23,7 @@ export function applyAtmosphere(scene: Scene, touch: boolean): void {
   ambient.specular = color("#000000");
 
   const moon = new DirectionalLight("moon", new Vector3(0.7, -1, 0.3), scene);
-  moon.intensity = 0.6;
+  moon.intensity = 0.3;
   moon.diffuse = color(PALETTE.moon);
   moon.specular = color("#000000");
 

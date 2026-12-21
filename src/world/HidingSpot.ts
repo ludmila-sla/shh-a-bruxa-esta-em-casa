@@ -1,5 +1,6 @@
 import { Config } from "../core/Config";
 import type { Point3 } from "./NoiseSystem";
+import { SAME_FLOOR_REACH } from "./Door";
 
 export interface ExitPoint {
   readonly x: number;
@@ -19,6 +20,7 @@ export class HidingSpot {
   }
 
   canInteract(from: Point3): boolean {
+    if (Math.abs(from.y - this.position.y) > SAME_FLOOR_REACH) return false;
     return Math.hypot(from.x - this.position.x, from.z - this.position.z) <= Config.player.interactDistance;
   }
 

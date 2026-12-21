@@ -1,67 +1,137 @@
 import type { Scene } from "@babylonjs/core/scene";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
-import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Ray } from "@babylonjs/core/Culling/ray";
-import "@babylonjs/core/Collisions/collisionCoordinator";
 import { Config } from "../core/Config";
 import { approachAngle } from "../player/Player";
+import type { CharacterView } from "../art/CharacterModel";
+import { MODEL_YAW_OFFSET } from "../art/CharacterModel";
+import { NEUTRAL_POSE } from "../art/Animation";
+import type { Cell, MansionGrid } from "../world/mansion/Grid";
+import { WITCH_ROUTINE, WITCH_START } from "../world/mansion/Layout";
+import { Navigator } from "./Navigator";
 import { isWithinCone } from "./Vision";
-import { WitchAI, type Point2 } from "./WitchAI";
+import { WitchBrain, type BrainOutput, type HideCell, type Perception, type WitchState } from "./WitchBrain";
 
 export const WITCH_HEIGHT = 1.9;
 const WITCH_RADIUS = 0.4;
 const TURN_RATE = 8;
+const LOOK_SWEEP = 1.1;
+
+export interface PlayerSight {
+  readonly mesh: Mesh;
+  readonly hidden: boolean;
+}
 
 export class Witch {
   readonly mesh: Mesh;
-  readonly ai: WitchAI;
-  private readonly start: Point2;
+  readonly brain: WitchBrain;
+  private readonly nav: Navigator;
+  private view: CharacterView | null = null;
+  private feetY: number;
+  private lookClock = 0;
+  private arrived = false;
+  private lastOutput: BrainOutput | null = null;
+  cell: Cell = { ...WITCH_START };
 
-  constructor(scene: Scene, waypoints: readonly Point2[]) {
-    this.ai = new WitchAI(waypoints);
-    const start = waypoints[0]!;
-    this.start = start;
+  constructor(
+    scene: Scene,
+    private readonly grid: MansionGrid,
+    hides: readonly HideCell[],
+  ) {
+    this.nav = new Navigator(grid);
+    this.brain = new WitchBrain(WITCH_ROUTINE, hides, (a, b) => grid.path(a, b)?.distance ?? Number.POSITIVE_INFINITY);
+    const start = grid.cellPoint(WITCH_START);
+    this.feetY = start.y;
     this.mesh = MeshBuilder.CreateCapsule("witch", { height: WITCH_HEIGHT, radius: WITCH_RADIUS }, scene);
-    this.mesh.position = new Vector3(start.x, WITCH_HEIGHT / 2, start.z);
-    this.mesh.checkCollisions = true;
-    this.mesh.ellipsoid = new Vector3(WITCH_RADIUS, WITCH_HEIGHT / 2, WITCH_RADIUS);
-    const material = new StandardMaterial("witch-material", scene);
-    material.diffuseColor = new Color3(0.5, 0.05, 0.2);
-    this.mesh.material = material;
+    this.mesh.position.set(start.x, start.y + WITCH_HEIGHT / 2, start.z);
+    this.mesh.isVisible = false;
+    this.mesh.isPickable = false;
+    this.mesh.checkCollisions = false;
   }
 
-  reset(): void {
-    this.ai.reset();
-    this.mesh.position.set(this.start.x, WITCH_HEIGHT / 2, this.start.z);
-    this.mesh.rotation.y = 0;
+  get state(): WitchState {
+    return this.brain.state;
   }
 
-  get position(): Point2 {
+  get position(): { x: number; z: number } {
     return { x: this.mesh.position.x, z: this.mesh.position.z };
   }
 
-  canSee(target: Mesh, targetHeightOffset = 0.5): boolean {
-    const targetPoint = target.position.add(new Vector3(0, targetHeightOffset, 0));
-    if (!isWithinCone(this.position, this.mesh.rotation.y, { x: targetPoint.x, z: targetPoint.z })) return false;
-    const eye = new Vector3(this.mesh.position.x, Config.witch.vision.eyeHeight, this.mesh.position.z);
+  get floorY(): number {
+    return this.feetY;
+  }
+
+  get output(): BrainOutput | null {
+    return this.lastOutput;
+  }
+
+  attachModel(view: CharacterView): void {
+    this.view = view;
+    view.root.parent = this.mesh;
+    view.root.position.set(0, -WITCH_HEIGHT / 2, 0);
+    view.root.rotation.y = MODEL_YAW_OFFSET;
+  }
+
+  reset(): void {
+    this.brain.reset();
+    this.nav.reset();
+    const start = this.grid.cellPoint(WITCH_START);
+    this.feetY = start.y;
+    this.mesh.position.set(start.x, start.y + WITCH_HEIGHT / 2, start.z);
+    this.mesh.rotation.y = 0;
+    this.cell = { ...WITCH_START };
+    this.lastOutput = null;
+    this.arrived = false;
+  }
+
+  canSee(target: PlayerSight, scale = 1, targetHeightOffset = 0.5): boolean {
+    if (target.hidden) return false;
+    const targetPoint = target.mesh.position.add(new Vector3(0, targetHeightOffset, 0));
+    if (Math.abs(targetPoint.y - this.mesh.position.y) > 2.2) return false;
+    const params = { ...Config.witch.vision, distance: Config.witch.vision.distance * scale };
+    if (!isWithinCone(this.position, this.mesh.rotation.y, { x: targetPoint.x, z: targetPoint.z }, params)) return false;
+    const eye = new Vector3(this.mesh.position.x, this.feetY + Config.witch.vision.eyeHeight, this.mesh.position.z);
     const toTarget = targetPoint.subtract(eye);
     const length = toTarget.length();
     if (length === 0) return true;
     const ray = new Ray(eye, toTarget.scale(1 / length), length);
-    const hit = this.mesh.getScene().pickWithRay(ray, (mesh) => mesh.checkCollisions && mesh !== this.mesh && mesh !== target);
+    const hit = this.mesh.getScene().pickWithRay(ray, (mesh) => mesh.metadata?.opaque === true && mesh !== this.mesh && mesh !== target.mesh);
     return !hit?.hit;
   }
 
-  update(deltaSeconds: number): void {
-    const direction = this.ai.update(this.position, deltaSeconds);
-    if (direction.x === 0 && direction.z === 0) return;
-    const step = Config.witch.walkSpeed * deltaSeconds;
-    this.mesh.moveWithCollisions(new Vector3(direction.x * step, 0, direction.z * step));
-    this.mesh.position.y = WITCH_HEIGHT / 2;
-    const yaw = Math.atan2(direction.x, direction.z);
-    this.mesh.rotation.y = approachAngle(this.mesh.rotation.y, yaw, TURN_RATE * deltaSeconds);
+  follow(pose: { x: number; y: number; z: number; yaw: number }, moving: boolean, chasing: boolean, dt: number): void {
+    this.feetY = pose.y;
+    this.mesh.position.set(pose.x, pose.y + WITCH_HEIGHT / 2, pose.z);
+    this.mesh.rotation.y = pose.yaw;
+    this.view?.setPose({ ...NEUTRAL_POSE, moving, running: chasing });
+    this.view?.update(dt);
+  }
+
+  update(dt: number, perception: Perception): BrainOutput {
+    const pose = { x: this.mesh.position.x, z: this.mesh.position.z, feetY: this.feetY };
+    const out = this.brain.update(dt, this.cell, this.arrived, perception);
+    const step = this.nav.step(pose, out.goal, null, out.speed, dt);
+    this.cell = step.cell;
+    this.arrived = step.arrived;
+    this.mesh.position.set(step.x, step.feetY + WITCH_HEIGHT / 2, step.z);
+    this.feetY = step.feetY;
+    if (step.yaw !== null) {
+      this.mesh.rotation.y = approachAngle(this.mesh.rotation.y, step.yaw, TURN_RATE * dt);
+      this.lookClock = 0;
+    } else if (out.lookAround) {
+      this.lookClock += dt;
+      this.mesh.rotation.y += Math.sin(this.lookClock * LOOK_SWEEP) * dt * 1.4;
+    }
+    this.view?.setPose({
+      ...NEUTRAL_POSE,
+      moving: step.moving,
+      running: out.state === "PERSEGUINDO",
+      activity: step.moving ? null : out.activity,
+    });
+    this.view?.update(dt);
+    this.lastOutput = out;
+    return out;
   }
 }

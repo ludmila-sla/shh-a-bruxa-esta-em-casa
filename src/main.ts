@@ -10,4 +10,4 @@ if (import.meta.env.DEV) {
   input.onChange((action, active) => console.debug(`[input] ${action}: ${active ? "on" : "off"}`));
 }
 
-new Game(canvas, input, isTouchDevice()).start();
+void new Game(canvas, input, isTouchDevice()).start();

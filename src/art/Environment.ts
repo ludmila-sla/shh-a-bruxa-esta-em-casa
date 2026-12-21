@@ -4,7 +4,8 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import "@babylonjs/core/Meshes/instancedMesh";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { color, makeMaterial } from "./Palette";
-import { paintTexture, sky, darkWood } from "./Textures";
+import { paintTexture, sky } from "./Textures";
+import type { PropLibrary } from "../assets/PropLibrary";
 
 function makeTree(scene: Scene, material: StandardMaterial): Mesh {
   const parts: Mesh[] = [];
@@ -25,7 +26,7 @@ function makeTree(scene: Scene, material: StandardMaterial): Mesh {
   return merged;
 }
 
-export function buildEnvironment(scene: Scene): void {
+export function buildEnvironment(scene: Scene, props: PropLibrary | null): void {
   const skyMaterial = new StandardMaterial("sky-material", scene);
   skyMaterial.backFaceCulling = false;
   skyMaterial.disableLighting = true;
@@ -50,36 +51,37 @@ export function buildEnvironment(scene: Scene): void {
     const angle = (i / 26) * Math.PI * 2 + (i % 3) * 0.07;
     const distance = 20 + (i % 4) * 4.5;
     const tree = master.createInstance(`tree-${i}`);
-    tree.position.set(2 + Math.cos(angle) * distance * 1.3, 0, Math.sin(angle) * distance);
+    tree.position.set(12 + Math.cos(angle) * distance * 1.3, 0, 9 + Math.sin(angle) * distance);
     const scale = 0.9 + (i % 5) * 0.25;
     tree.scaling.set(scale, scale, scale);
     tree.isPickable = false;
   }
 
-  const beamMaterial = new StandardMaterial("beam-material", scene);
-  beamMaterial.diffuseTexture = paintTexture(scene, "beam", 64, 64, darkWood);
-  beamMaterial.specularColor = color("#000000");
-  const ceilingMaterial = makeMaterial(scene, "ceiling-material", "#2a1722", { specular: 0 });
+  const path = MeshBuilder.CreateGround("garden-path", { width: 2.4, height: 9 }, scene);
+  path.position.set(11, -0.02, 22.5);
+  path.material = makeMaterial(scene, "garden-path", "#2a2630", { specular: 0 });
+  path.isPickable = false;
+  path.checkCollisions = false;
 
-  const ceiling = (name: string, x: number, z: number, width: number, depth: number): void => {
-    const plane = MeshBuilder.CreateGround(name, { width, height: depth }, scene);
-    plane.position.set(x, 3, z);
-    plane.rotation.x = Math.PI;
-    plane.material = ceilingMaterial;
-    plane.isPickable = false;
-    plane.checkCollisions = false;
+  if (!props) return;
+  const place = (model: string, x: number, z: number, rotY: number, scale: number): void => {
+    const instance = props.spawn(model, `garden-${model}`);
+    if (!instance) return;
+    instance.root.position.set(x, 0, z);
+    instance.root.rotation.y = rotY;
+    instance.root.scaling.setAll(scale);
+    for (const mesh of instance.meshes) mesh.isPickable = false;
   };
-  ceiling("ceiling-room", -4, 0, 8.3, 8.3);
-  ceiling("ceiling-corridor", 6, 0, 12.3, 2.3);
-
-  const beam = (x: number, z: number, w: number, d: number): void => {
-    const mesh = MeshBuilder.CreateBox("beam", { width: w, height: 0.28, depth: d }, scene);
-    mesh.position.set(x, 2.84, z);
-    mesh.material = beamMaterial;
-    mesh.isPickable = false;
-    mesh.checkCollisions = false;
-  };
-  for (let i = 0; i < 4; i++) beam(-7 + i * 2, 0, 0.3, 8.1);
-  beam(-4, 0, 8.1, 0.3);
-  for (let i = 0; i < 6; i++) beam(1 + i * 2, 0, 0.3, 2.1);
+  const sides = [-1, 1];
+  for (let i = 0; i < 4; i++) {
+    for (const side of sides) {
+      const z = 19.6 + i * 2.2;
+      place(i % 2 === 0 ? "lantern_standing" : "pumpkin_orange_jackolantern", 11 + side * 1.7, z, side * 0.6, 1);
+    }
+  }
+  place("pumpkin_orange", 6.5, 20.2, 0.4, 1.4);
+  place("pumpkin_yellow_small", 16.2, 20.8, 1.1, 1.3);
+  place("skull_candle", 14.8, 19.4, 2.2, 1);
+  place("pumpkin_orange", 3.2, 19.4, 2.4, 1.2);
+  place("shrine_candles", 20.5, 20.2, 3.2, 1.2);
 }

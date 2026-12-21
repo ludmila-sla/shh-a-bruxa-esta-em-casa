@@ -1,0 +1,92 @@
+import type { Scene } from "@babylonjs/core/scene";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { APPEARANCES } from "../art/Appearance";
+import { NEUTRAL_POSE } from "../art/Animation";
+import { MODEL_YAW_OFFSET, spawnCharacter, type CharacterView } from "../art/CharacterModel";
+import type { AssetLibrary } from "../assets/AssetLoader";
+import { PLAYER_HEIGHT, approachAngle } from "../player/Player";
+import { Interpolator, type PlayerState } from "./protocol";
+
+export interface RemotePlayer {
+  readonly id: string;
+  readonly mesh: Mesh;
+  readonly view: CharacterView | null;
+  readonly interp: Interpolator;
+  hidden: boolean;
+  movement: number;
+  captured: boolean;
+}
+
+/** Jogadores remotos: modelo, interpolação e estado anunciado por cada um. */
+export class RemotePlayers {
+  private readonly players = new Map<string, RemotePlayer>();
+
+  constructor(
+    private readonly scene: Scene,
+    private readonly assets: AssetLibrary | null,
+  ) {}
+
+  list(): readonly RemotePlayer[] {
+    return [...this.players.values()];
+  }
+
+  get(id: string): RemotePlayer | undefined {
+    return this.players.get(id);
+  }
+
+  ensure(id: string, appearance: number): RemotePlayer {
+    const existing = this.players.get(id);
+    if (existing) return existing;
+    const mesh = MeshBuilder.CreateCapsule(`remote-${id}`, { height: PLAYER_HEIGHT, radius: 0.4 }, this.scene);
+    mesh.isVisible = false;
+    mesh.isPickable = false;
+    mesh.checkCollisions = false;
+    const look = APPEARANCES[appearance % APPEARANCES.length]!;
+    const container = this.assets?.characters[look.character];
+    let view: CharacterView | null = null;
+    if (container) {
+      view = spawnCharacter(this.scene, container, { ...look, height: PLAYER_HEIGHT });
+      view.root.parent = mesh;
+      view.root.position.set(0, -PLAYER_HEIGHT / 2, 0);
+    }
+    const remote: RemotePlayer = { id, mesh, view, interp: new Interpolator(), hidden: false, movement: 0, captured: false };
+    this.players.set(id, remote);
+    return remote;
+  }
+
+  apply(state: PlayerState & { readonly from: string }, now: number): void {
+    const remote = this.ensure(state.from, state.ap);
+    remote.interp.push({ time: now, x: state.x, y: state.y, z: state.z, yaw: state.yaw });
+    remote.hidden = state.hid === 1;
+    remote.movement = state.mv;
+  }
+
+  remove(id: string): void {
+    const remote = this.players.get(id);
+    if (!remote) return;
+    remote.view?.dispose();
+    remote.mesh.dispose();
+    this.players.delete(id);
+  }
+
+  clear(): void {
+    for (const id of [...this.players.keys()]) this.remove(id);
+  }
+
+  update(dt: number, now: number): void {
+    for (const remote of this.players.values()) {
+      const sample = remote.interp.at(now);
+      if (sample) {
+        remote.mesh.position.set(sample.x, sample.y + PLAYER_HEIGHT / 2, sample.z);
+        remote.mesh.rotation.y = approachAngle(remote.mesh.rotation.y, sample.yaw, Math.min(1, dt * 12));
+      }
+      if (remote.view) {
+        remote.view.root.rotation.y = MODEL_YAW_OFFSET;
+        remote.view.setVisible(!remote.hidden);
+        remote.view.setPose({ ...NEUTRAL_POSE, moving: remote.movement > 0, running: remote.movement === 2, crouching: remote.movement === 3, captured: remote.captured });
+        remote.view.update(dt);
+      }
+    }
+  }
+}
