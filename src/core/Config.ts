@@ -1,0 +1,61 @@
+export type NoiseLevel = "veryLow" | "low" | "medium" | "high" | "veryHigh";
+
+export type NoiseSource =
+  | "walk"
+  | "crouchWalk"
+  | "run"
+  | "doorQuiet"
+  | "doorRusty"
+  | "dropObject"
+  | "breakObject"
+  | "shout";
+
+export const Config = {
+  noise: {
+    intensity: {
+      veryLow: 0.1,
+      low: 0.25,
+      medium: 0.5,
+      high: 0.75,
+      veryHigh: 1,
+    } satisfies Record<NoiseLevel, number>,
+    radius: {
+      veryLow: 2,
+      low: 5,
+      medium: 9,
+      high: 14,
+      veryHigh: 20,
+    } satisfies Record<NoiseLevel, number>,
+    sources: {
+      walk: "low",
+      crouchWalk: "veryLow",
+      run: "medium",
+      doorQuiet: "veryLow",
+      doorRusty: "high",
+      dropObject: "high",
+      breakObject: "veryHigh",
+      shout: "veryHigh",
+    } satisfies Record<NoiseSource, NoiseLevel>,
+    investigateThreshold: 0.2,
+    lifetimeSeconds: 8,
+    hudMaxEntries: 5,
+  },
+  witch: {
+    walkSpeed: 1.6,
+    chaseSpeed: 3.4,
+    waypointReachDistance: 0.5,
+    waypointWaitSeconds: 2,
+    vision: {
+      distance: 10,
+      halfAngleDegrees: 45,
+      eyeHeight: 1.6,
+    },
+    captureDistance: 1.2,
+  },
+  player: {
+    walkSpeed: 2.2,
+    runSpeed: 4.2,
+    crouchSpeed: 1.2,
+    interactDistance: 1.5,
+  },
+} as const;
