@@ -1,5 +1,6 @@
 import { Config } from "../core/Config";
 import type { Cell, MansionGrid } from "../world/mansion/Grid";
+import { CELL } from "../world/mansion/Layout";
 
 export interface NavPose {
   readonly x: number;
@@ -97,7 +98,7 @@ export class Navigator {
     if (!next) return this.grid.cellPoint(cell);
     const point = this.grid.cellPoint(next);
     const here = this.grid.cellPoint(cell);
-    if (Math.hypot(here.x - pose.x, here.z - pose.z) > WAYPOINT_DISTANCE && Math.hypot(point.x - pose.x, point.z - pose.z) > 2.2) return here;
+    if (Math.hypot(here.x - pose.x, here.z - pose.z) > WAYPOINT_DISTANCE && Math.hypot(point.x - pose.x, point.z - pose.z) > CELL * 1.1) return here;
     return point;
   }
 }

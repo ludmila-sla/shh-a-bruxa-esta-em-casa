@@ -6,6 +6,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { color, makeMaterial } from "./Palette";
 import { paintTexture, sky } from "./Textures";
 import type { PropLibrary } from "../assets/PropLibrary";
+import { WORLD_SCALE as K } from "../world/mansion/Layout";
 
 function makeTree(scene: Scene, material: StandardMaterial): Mesh {
   const parts: Mesh[] = [];
@@ -51,14 +52,14 @@ export function buildEnvironment(scene: Scene, props: PropLibrary | null): void 
     const angle = (i / 26) * Math.PI * 2 + (i % 3) * 0.07;
     const distance = 20 + (i % 4) * 4.5;
     const tree = master.createInstance(`tree-${i}`);
-    tree.position.set(12 + Math.cos(angle) * distance * 1.3, 0, 9 + Math.sin(angle) * distance);
+    tree.position.set(12 * K + Math.cos(angle) * distance * 1.3, 0, 9 * K + Math.sin(angle) * distance);
     const scale = 0.9 + (i % 5) * 0.25;
     tree.scaling.set(scale, scale, scale);
     tree.isPickable = false;
   }
 
-  const path = MeshBuilder.CreateGround("garden-path", { width: 2.4, height: 9 }, scene);
-  path.position.set(11, -0.02, 22.5);
+  const path = MeshBuilder.CreateGround("garden-path", { width: 2.4, height: 9 * K }, scene);
+  path.position.set(11 * K, -0.02, 22.5 * K);
   path.material = makeMaterial(scene, "garden-path", "#2a2630", { specular: 0 });
   path.isPickable = false;
   path.checkCollisions = false;
@@ -67,7 +68,7 @@ export function buildEnvironment(scene: Scene, props: PropLibrary | null): void 
   const place = (model: string, x: number, z: number, rotY: number, scale: number): void => {
     const instance = props.spawn(model, `garden-${model}`);
     if (!instance) return;
-    instance.root.position.set(x, 0, z);
+    instance.root.position.set(x * K, 0, z * K);
     instance.root.rotation.y = rotY;
     instance.root.scaling.setAll(scale);
     for (const mesh of instance.meshes) mesh.isPickable = false;

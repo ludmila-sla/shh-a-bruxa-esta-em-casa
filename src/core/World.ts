@@ -12,7 +12,7 @@ import { FLOOR_HEIGHT, MAIN_DOOR_ID } from "../world/mansion/Layout";
 import type { NoiseSource } from "./Config";
 
 const LIGHT_COUNT = 2;
-const LIGHT_RANGE = 9;
+const LIGHT_RANGE = 12;
 const LIGHT_FOLLOW = 5;
 const WRONG_FLOOR_PENALTY = 12;
 

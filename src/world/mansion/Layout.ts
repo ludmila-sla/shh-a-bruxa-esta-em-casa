@@ -1,4 +1,6 @@
-export const CELL = 2;
+export const CELL = 3;
+/** As coordenadas abaixo foram desenhadas para células de 2 m; WORLD_SCALE as leva ao tamanho real. */
+export const WORLD_SCALE = CELL / 2;
 export const FLOOR_HEIGHT = 3.4;
 export const COLS = 12;
 
@@ -145,7 +147,7 @@ export interface HideSpec {
   readonly size: readonly [number, number, number];
 }
 
-export const HIDING_SPOTS: readonly HideSpec[] = [
+const RAW_HIDING_SPOTS: readonly HideSpec[] = [
   { id: "armario-hospedes", kind: "armario", floor: 1, x: 1.2, z: 0.8, exit: [1.2, 2.2], rotY: 0, model: "cabinet_medium", size: [1.4, 2.2, 0.9] },
   { id: "cama-principal", kind: "cama", floor: 1, x: 1.6, z: 11.2, exit: [3.6, 11.2], rotY: Math.PI / 2, model: "bed_double_A", size: [2.2, 1.0, 1.9] },
   { id: "cortina-sala", kind: "cortina", floor: 0, x: 22.4, z: 3.2, exit: [20.6, 3.2], rotY: -Math.PI / 2, size: [0.4, 2.8, 1.6] },
@@ -181,7 +183,7 @@ const D = (pack: Decor["pack"], model: string, floor: number, x: number, z: numb
 const F = (model: string, floor: number, x: number, z: number, rotY = 0, extra: Partial<Decor> = {}): Decor => D("furniture", model, floor, x, z, rotY, extra);
 const H = (model: string, floor: number, x: number, z: number, rotY = 0, extra: Partial<Decor> = {}): Decor => D("halloween", model, floor, x, z, rotY, extra);
 
-export const DECOR: readonly Decor[] = [
+const RAW_DECOR: readonly Decor[] = [
   F("table_medium_long", 0, 12, 3, 0, { solid: [3.2, 1.2] }),
   F("chair_A", 0, 10.6, 3, Math.PI / 2),
   F("chair_A", 0, 13.4, 3, -Math.PI / 2),
@@ -217,7 +219,7 @@ export const DECOR: readonly Decor[] = [
   F("table_small", 1, 5, 0.8, 0, { solid: [1, 1] }),
   H("candle", 1, 5, 0.8, 0, { y: 0.78, lamp: true }),
   F("shelf_B_large_decorated", 1, 12, 0.9, 0, { solid: [2.4, 0.9] }),
-  F("shelf_A_big", 1, 15.4, 0.9, 0, { solid: [2, 0.7] }),
+  F("shelf_A_big", 1, 14.2, 0.9, 0, { solid: [2, 0.7] }),
   F("shelf_B_small_decorated", 1, 21.6, 3.2, -Math.PI / 2, { solid: [0.7, 1.6] }),
   F("table_medium", 1, 14, 5, 0, { solid: [1.6, 1.2] }),
   F("book_set", 1, 14, 5, 0, { y: 0.8 }),
@@ -226,7 +228,6 @@ export const DECOR: readonly Decor[] = [
   F("lamp_standing", 1, 22.6, 6.8, 0, { lamp: true }),
   F("pictureframe_large_A", 1, 14, 0.2, 0, { y: 1.8 }),
   F("rug_rectangle_A", 1, 12, 8.8, 0),
-  F("bed_double_A", 1, 3.2, 12, Math.PI / 2, { solid: [2.2, 2] }),
   F("cabinet_small", 1, 1.0, 14.2, Math.PI / 2, { solid: [1, 1] }),
   F("pictureframe_large_B", 1, 6, 10.2, 0, { y: 1.8 }),
   F("lamp_table", 1, 1, 12.4, 0, { lamp: true, y: 0.85 }),
@@ -234,8 +235,8 @@ export const DECOR: readonly Decor[] = [
   F("table_medium", 1, 15.2, 12.4, 0, { solid: [1.6, 1.2] }),
   F("chair_stool", 1, 15.2, 13.4, Math.PI),
   F("couch", 1, 21, 11.4, Math.PI, { solid: [2.4, 1] }),
-  F("table_small", 1, 12.4, 10.8, 0, { solid: [1, 1] }),
-  H("candle_triple", 1, 12.4, 10.8, 0, { y: 0.78, lamp: true }),
+  F("table_small", 1, 17.4, 10.6, 0, { solid: [1, 1] }),
+  H("candle_triple", 1, 17.4, 10.6, 0, { y: 0.78, lamp: true }),
   F("table_medium_long", 2, 10, 6, 0, { solid: [3.2, 1.2] }),
   H("candle_triple", 2, 10, 6, 0, { y: 0.85, lamp: true }),
   H("skull", 2, 11, 6, 0, { y: 0.85 }),
@@ -266,7 +267,7 @@ export interface ItemSpec {
   readonly z: number;
 }
 
-export const KEY_ITEM: ItemSpec = { id: "chave-mansao", kind: "chave", floor: 2, x: 2.2, z: 5.8 };
+const RAW_KEY_ITEM: ItemSpec = { id: "chave-mansao", kind: "chave", floor: 2, x: 2.2, z: 5.8 };
 
 export interface PropSpec {
   readonly id: string;
@@ -276,7 +277,7 @@ export interface PropSpec {
   readonly z: number;
 }
 
-export const PROPS: readonly PropSpec[] = [
+const RAW_PROPS: readonly PropSpec[] = [
   { id: "vaso-hall", kind: "vaso", floor: 0, x: 15.6, z: 10.6 },
   { id: "vaso-jantar", kind: "vaso", floor: 0, x: 8.8, z: 6.8 },
   { id: "vaso-corredor1", kind: "vaso", floor: 1, x: 10.4, z: 8.8 },
@@ -318,5 +319,11 @@ export const PLAYER_SPAWNS: readonly (readonly [number, number])[] = [
 ];
 
 export const WITCH_START = { floor: 0, c: 1, r: 1 } as const;
-export const EXIT_POINT = { x: 11, z: 20.6 } as const;
+export const EXIT_POINT = { x: 11 * WORLD_SCALE, z: 20.6 * WORLD_SCALE } as const;
 export const MAIN_DOOR_ID = "porta-principal";
+
+const K = WORLD_SCALE;
+export const HIDING_SPOTS: readonly HideSpec[] = RAW_HIDING_SPOTS.map((h) => ({ ...h, x: h.x * K, z: h.z * K, exit: [h.exit[0] * K, h.exit[1] * K] as const }));
+export const DECOR: readonly Decor[] = RAW_DECOR.map((d) => ({ ...d, x: d.x * K, z: d.z * K }));
+export const KEY_ITEM: ItemSpec = { ...RAW_KEY_ITEM, x: RAW_KEY_ITEM.x * K, z: RAW_KEY_ITEM.z * K };
+export const PROPS: readonly PropSpec[] = RAW_PROPS.map((p) => ({ ...p, x: p.x * K, z: p.z * K }));

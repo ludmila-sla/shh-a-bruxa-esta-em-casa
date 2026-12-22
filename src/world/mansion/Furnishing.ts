@@ -9,6 +9,10 @@ import type { PropLibrary } from "../../assets/PropLibrary";
 import { HidingSpot } from "../HidingSpot";
 import { FLOOR_HEIGHT, DECOR, HIDING_SPOTS, KEY_ITEM, PROPS, type Decor, type HideSpec, type PropSpec } from "./Layout";
 
+/** Os modelos vêm grandes demais para células de 2 m: reduz para sobrar espaço de circulação. */
+export const PROP_SCALE = 0.9;
+/** As caixas de colisão foram medidas para móveis a 75%; acompanham a escala atual. */
+const SOLID_SCALE = PROP_SCALE / 0.75;
 const TALL = /shelf|cabinet|pillar|coffin|bed_double/;
 
 export interface LampPoint {
@@ -65,7 +69,7 @@ export function furnishMansion(scene: Scene, props: PropLibrary | null): Furnish
   flame.isPickable = false;
 
   const solid = (floor: number, x: number, z: number, w: number, d: number, h: number, opaque: boolean): void => {
-    const box = MeshBuilder.CreateBox("solid", { width: w, height: h, depth: d }, scene);
+    const box = MeshBuilder.CreateBox("solid", { width: w * SOLID_SCALE, height: h, depth: d * SOLID_SCALE }, scene);
     box.position.set(x, floor * FLOOR_HEIGHT + h / 2, z);
     box.computeWorldMatrix(true);
     box.metadata = { opaque };
@@ -76,7 +80,10 @@ export function furnishMansion(scene: Scene, props: PropLibrary | null): Furnish
     const instance = props?.spawn(model, `prop-${model}`);
     if (!instance) return;
     instance.root.parent = root;
-    instance.root.position.set(x, floor * FLOOR_HEIGHT + y, z);
+    // Itens sobre móveis (y baixo) acompanham a escala; quadros na parede mantêm a altura.
+    const lift = y < 1.2 ? y * PROP_SCALE : y;
+    instance.root.scaling.setAll(PROP_SCALE);
+    instance.root.position.set(x, floor * FLOOR_HEIGHT + lift, z);
     instance.root.rotation.y = rotY;
     if (lamp) {
       instance.root.computeWorldMatrix(true);
