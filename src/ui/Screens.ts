@@ -3,7 +3,8 @@ import { SENSITIVITY_RANGE, type Settings } from "../game/Settings";
 const FONT = "Georgia,'Times New Roman',serif";
 const OVERLAY =
   "position:fixed;z-index:30;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#f3e6ff;text-align:center;user-select:none;-webkit-user-select:none;font-family:" +
-  FONT;
+  FONT +
+  ";";
 const BUTTON =
   "padding:12px 28px;font:bold 20px " + FONT + ";color:#1a0a10;background:#ffb347;border:0;border-radius:8px;cursor:pointer;touch-action:manipulation;min-width:220px";
 
@@ -21,12 +22,26 @@ function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, css = 
   return node;
 }
 
+export interface SelectCard {
+  readonly name: string;
+  readonly blurb: string;
+}
+
+export interface SelectHandlers {
+  onConfirm(index: number): void;
+  onBack(): void;
+}
+
 export class Screens {
   private readonly doc: Document;
   private readonly loading: HTMLElement;
   private readonly loadingBar: HTMLElement;
   private readonly menu: HTMLElement;
   private readonly menuStatus: HTMLElement;
+  private readonly select: HTMLElement;
+  private playButtons: HTMLButtonElement[] = [];
+  private selectCards: HTMLButtonElement[] = [];
+  private selectThumbs: HTMLElement[] = [];
   private readonly end: HTMLElement;
   private readonly endTitle: HTMLElement;
   private readonly endHint: HTMLElement;
@@ -52,6 +67,7 @@ export class Screens {
 
     this.menu = el(doc, "div", OVERLAY + backdrop);
     this.menuStatus = el(doc, "div", "font:italic 16px " + FONT + ";color:#ffb347;min-height:22px");
+    this.select = el(doc, "div", OVERLAY + "background:radial-gradient(ellipse at center,#1d1030 0%,#07040c 100%);z-index:31;overflow:auto;justify-content:flex-start;padding:16px 8px;box-sizing:border-box");
     this.end = el(doc, "div", OVERLAY + "background:radial-gradient(ellipse at center,#0e2a1acc 0%,#04100af0 100%);pointer-events:none");
     this.endTitle = el(doc, "div", "font:bold 44px " + FONT + ";text-shadow:0 0 18px #3cc878");
     this.endHint = el(doc, "div", "font:italic 20px " + FONT + ";color:#ffb347");
@@ -78,7 +94,7 @@ export class Screens {
         FONT +
         ";pointer-events:none;display:none",
     );
-    parent.append(this.loading, this.menu, this.end, this.objective, this.toastBox, this.hintBox);
+    parent.append(this.loading, this.menu, this.select, this.end, this.objective, this.toastBox, this.hintBox);
   }
 
   setLoading(loaded: number, total: number): void {
@@ -100,6 +116,7 @@ export class Screens {
     );
     const play = el(doc, "button", BUTTON, "Jogar sozinha(o)");
     play.addEventListener("click", () => handlers.onPlay());
+    this.playButtons = [play];
 
     const online = el(doc, "div", "display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center");
     if (handlers.onHost && handlers.onJoin) {
@@ -111,6 +128,7 @@ export class Screens {
       const join = el(doc, "button", BUTTON, "Entrar na sala");
       join.addEventListener("click", () => handlers.onJoin?.(code.value));
       online.append(host, code, join);
+      this.playButtons.push(host, join);
     }
 
     let current = settings;
@@ -141,6 +159,81 @@ export class Screens {
       this.touch ? "Joystick para andar, arraste para olhar. Agache para ficar mais silenciosa(o)." : "WASD ou setas: andar. Shift: correr. Ctrl: agachar. E ou Espaço: interagir.",
     );
     this.menu.replaceChildren(title, sub, play, online, this.menuStatus, config, help);
+  }
+
+  buildSelect(cards: readonly SelectCard[], handlers: SelectHandlers, notice = ""): { setSelected(index: number | null): void } {
+    const doc = this.doc;
+    const title = el(doc, "div", "font:bold 32px " + FONT + ";color:#ffb347;text-shadow:0 0 14px #c4500f", "Escolha seu personagem");
+    const warn = el(doc, "div", "font:italic 15px " + FONT + ";color:#ffb347;min-height:18px", notice);
+    const row = el(doc, "div", "display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:980px");
+    let selected: number | null = null;
+    const confirm = el(doc, "button", BUTTON, "Começar");
+    const back = el(doc, "button", BUTTON + ";background:#3a2a4a;color:#f3e6ff", "Voltar");
+    const refresh = (): void => {
+      this.selectCards.forEach((card, i) => {
+        const on = i === selected;
+        card.style.borderColor = on ? "#ffb347" : "#ffffff22";
+        card.style.background = on ? "#3a2418" : "#160d22";
+        card.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      confirm.disabled = selected === null;
+      confirm.style.opacity = selected === null ? "0.4" : "1";
+    };
+    this.selectCards = [];
+    this.selectThumbs = [];
+    cards.forEach((info, i) => {
+      const card = el(
+        doc,
+        "button",
+        "display:flex;flex-direction:column;align-items:center;gap:6px;width:150px;padding:10px;color:#f3e6ff;border:2px solid #ffffff22;border-radius:10px;cursor:pointer;touch-action:manipulation;font-family:" +
+          FONT,
+      );
+      const thumb = el(doc, "div", "width:120px;height:150px;border-radius:6px;background:#0b0912 center/contain no-repeat;display:flex;align-items:center;justify-content:center;font:bold 40px " + FONT + ";color:#ffb34766", info.name.slice(0, 1));
+      card.append(thumb, el(doc, "div", "font:bold 18px " + FONT, info.name), el(doc, "div", "font:13px " + FONT + ";opacity:.85", info.blurb));
+      card.addEventListener("click", () => {
+        selected = i;
+        refresh();
+      });
+      this.selectCards.push(card);
+      this.selectThumbs.push(thumb);
+      row.append(card);
+    });
+    confirm.addEventListener("click", () => {
+      if (selected !== null) handlers.onConfirm(selected);
+    });
+    back.addEventListener("click", () => handlers.onBack());
+    const buttons = el(doc, "div", "display:flex;gap:10px;flex-wrap:wrap;justify-content:center");
+    buttons.append(back, confirm);
+    this.select.replaceChildren(title, warn, row, buttons);
+    refresh();
+    return {
+      setSelected: (index) => {
+        selected = index;
+        refresh();
+      },
+    };
+  }
+
+  setThumbnails(urls: readonly (string | null)[]): void {
+    urls.forEach((url, i) => {
+      const thumb = this.selectThumbs[i];
+      if (!thumb || !url) return;
+      thumb.style.backgroundImage = `url("${url}")`;
+      thumb.textContent = "";
+    });
+  }
+
+  showSelect(visible: boolean): void {
+    this.select.style.display = visible ? "flex" : "none";
+    if (visible) this.selectCards[0]?.focus();
+  }
+
+  /** Libera ou bloqueia os botões que iniciam uma partida. */
+  setPlayEnabled(enabled: boolean): void {
+    for (const button of this.playButtons) {
+      button.disabled = !enabled;
+      button.style.opacity = enabled ? "1" : "0.4";
+    }
   }
 
   setMenuStatus(text: string): void {

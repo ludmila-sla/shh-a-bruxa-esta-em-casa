@@ -18,6 +18,13 @@ export function footstepSource(movement: Movement): NoiseSource | null {
   return movement.running ? "run" : "walk";
 }
 
+/** Passo abafado: um nível abaixo na tabela de ruído. */
+export function muffle(source: NoiseSource): NoiseSource {
+  if (source === "run") return "walk";
+  if (source === "walk") return "crouchWalk";
+  return source;
+}
+
 /** Acumula o tempo de movimento e informa quando um passo soa. */
 export class FootstepClock {
   private elapsed = 0;

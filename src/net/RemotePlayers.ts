@@ -16,6 +16,7 @@ export interface RemotePlayer {
   hidden: boolean;
   movement: number;
   captured: boolean;
+  readonly quiet: boolean;
 }
 
 /** Jogadores remotos: modelo, interpolação e estado anunciado por cada um. */
@@ -50,7 +51,7 @@ export class RemotePlayers {
       view.root.parent = mesh;
       view.root.position.set(0, -PLAYER_HEIGHT / 2, 0);
     }
-    const remote: RemotePlayer = { id, mesh, view, interp: new Interpolator(), hidden: false, movement: 0, captured: false };
+    const remote: RemotePlayer = { id, mesh, view, interp: new Interpolator(), hidden: false, movement: 0, captured: false, quiet: look.quiet === true };
     this.players.set(id, remote);
     return remote;
   }

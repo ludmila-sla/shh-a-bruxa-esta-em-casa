@@ -14,7 +14,9 @@ import { applyCameraDrag } from "../input/CameraDrag";
 import { EVENT_TEXT, EventScheduler, type ComicEvent } from "../game/Events";
 import { Objective } from "../game/Objective";
 import { loadSettings, saveSettings, type Settings } from "../game/Settings";
-import { FootstepClock, visionScale } from "../game/Stealth";
+import { loadChoice, saveChoice } from "../game/CharacterChoice";
+import { renderThumbnails } from "../art/Thumbnails";
+import { FootstepClock, muffle, visionScale } from "../game/Stealth";
 import { NetClient, type NetRole } from "../net/NetClient";
 import { Interpolator, SEND_HZ, round2, type Action, type Incoming, type Snapshot } from "../net/protocol";
 import { RemotePlayers } from "../net/RemotePlayers";
@@ -117,6 +119,8 @@ export class Game {
   private playerView: CharacterView | null = null;
   private localHide: HideEntry | null = null;
   private appearance = 0;
+  private choice: number | null = null;
+  private selector: { setSelected(index: number | null): void } | null = null;
   private spawnIndex = 0;
   private elapsed = 0;
   private graceUntil = 0;
@@ -204,19 +208,22 @@ export class Game {
     this.rememberProps();
 
     this.screens.buildMenu(this.settings, {
-      onPlay: () => this.begin("solo"),
-      onHost: () => {
-        this.screens.setMenuStatus("Criando sala...");
-        this.net.host();
-      },
+      onPlay: () => this.openSelect(() => this.begin("solo")),
+      onHost: () =>
+        this.openSelect(() => {
+          this.screens.setMenuStatus("Criando sala...");
+          this.net.host();
+        }),
       onJoin: (code) => {
         const clean = code.trim().toUpperCase();
         if (!/^[A-Z0-9]{6}$/.test(clean)) {
           this.screens.setMenuStatus("Código inválido: use 6 letras ou números.");
           return;
         }
-        this.screens.setMenuStatus("Entrando na sala...");
-        this.net.join(clean);
+        this.openSelect(() => {
+          this.screens.setMenuStatus("Entrando na sala...");
+          this.net.join(clean);
+        });
       },
       onSettings: (next) => {
         this.settings = next;
@@ -225,6 +232,27 @@ export class Game {
         this.applySensitivity();
       },
     });
+    this.choice = loadChoice(this.store);
+    this.pendingAction = null;
+    this.selector = this.screens.buildSelect(
+      APPEARANCES,
+      {
+        onConfirm: (index) => {
+          this.choice = index;
+          saveChoice(this.store, index);
+          this.setAppearance(index);
+          this.screens.showSelect(false);
+          const action = this.pendingAction;
+          this.pendingAction = null;
+          action?.();
+        },
+        onBack: () => {
+          this.pendingAction = null;
+          this.screens.showSelect(false);
+        },
+      },
+      this.assets ? "" : "Modelos 3D indisponíveis: usando formas simples.",
+    );
     if (!this.assets) this.screens.setMenuStatus("Modelos 3D indisponíveis: usando formas simples.");
     this.screens.hideLoading();
     this.screens.showMenu(true);
@@ -232,6 +260,17 @@ export class Game {
     this.resetWorld();
     this.respawnLocal();
     this.ready = true;
+    if (this.assets) {
+      this.screens.setPlayEnabled(false);
+      this.screens.setMenuStatus("Preparando personagens...");
+      void renderThumbnails(this.scene, APPEARANCES, this.assets.characters)
+        .then((urls) => this.screens.setThumbnails(urls))
+        .catch(() => undefined)
+        .finally(() => {
+          this.screens.setPlayEnabled(true);
+          this.screens.setMenuStatus("");
+        });
+    }
 
     this.scene.onBeforeRenderObservable.add(() => {
       const dt = Math.min(this.engine.getDeltaTime() / 1000, MAX_FRAME_SECONDS);
@@ -252,6 +291,15 @@ export class Game {
     if (this.debug) this.exposeDebug();
   }
 
+  private pendingAction: (() => void) | null = null;
+
+  private openSelect(action: () => void): void {
+    if (!this.ready) return;
+    this.pendingAction = action;
+    this.selector?.setSelected(this.choice);
+    this.screens.showSelect(true);
+  }
+
   private applySensitivity(): void {
     const value = 1000 / this.settings.sensitivity;
     this.camera.angularSensibilityX = value;
@@ -265,7 +313,7 @@ export class Game {
     this.player.surface = (x, z, y) => grid.groundHeightAt(x, z, y);
     this.controller = new PlayerController(this.player, this.input, () => this.camera.alpha);
     this.camera.lockedTarget = this.player.cameraFocus;
-    this.setAppearance(Math.floor(Math.random() * APPEARANCES.length));
+    this.setAppearance(this.choice ?? 0);
 
     const hides: HideCell[] = [];
     for (const h of this.world.furnishing.hides) {
@@ -322,12 +370,10 @@ export class Game {
     this.remoteSteps.clear();
     if (mode === "solo") {
       this.setSpawn(Math.floor(Math.random() * PLAYER_SPAWNS.length));
-      this.setAppearance(Math.floor(Math.random() * APPEARANCES.length));
     } else {
-      const index = appearanceFor(this.net.id);
-      this.setSpawn(index);
-      this.setAppearance(index);
+      this.setSpawn(appearanceFor(this.net.id));
     }
+    this.setAppearance(this.choice ?? 0);
     this.resetWorld();
     this.respawnLocal();
     this.screens.showMenu(false);
@@ -461,7 +507,8 @@ export class Game {
     } else {
       this.controller.update(dt);
       const st = this.input.getState();
-      const source = this.footsteps.tick({ moving: player.moving, crouching: st.crouch, running: st.run }, dt);
+      const raw = this.footsteps.tick({ moving: player.moving, crouching: st.crouch, running: st.run }, dt);
+      const source = raw && APPEARANCES[this.appearance]?.quiet ? muffle(raw) : raw;
       if (source && this.authority) {
         this.noise.record({ x: player.mesh.position.x, y: player.feetY, z: player.mesh.position.z }, source, "player", now);
       }
@@ -751,7 +798,8 @@ export class Game {
         this.remoteSteps.set(remote.id, clock);
       }
       const walking = remote.movement > 0 && !remote.hidden;
-      const source = clock.tick({ moving: walking, crouching: remote.movement === 3, running: remote.movement === 2 }, dt);
+      const raw = clock.tick({ moving: walking, crouching: remote.movement === 3, running: remote.movement === 2 }, dt);
+      const source = raw && remote.quiet ? muffle(raw) : raw;
       if (source) {
         this.noise.record({ x: remote.mesh.position.x, y: remote.mesh.position.y - PLAYER_HEIGHT / 2, z: remote.mesh.position.z }, source, "player", now);
       }

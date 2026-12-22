@@ -28,3 +28,12 @@ describe("furtividade", () => {
     expect(clock.tick(walk, 0.3)).toBeNull();
   });
 });
+
+describe("passos abafados", () => {
+  it("abafar baixa um nivel de ruido", async () => {
+    const { muffle } = await import("./Stealth");
+    expect(muffle("run")).toBe("walk");
+    expect(muffle("walk")).toBe("crouchWalk");
+    expect(muffle("crouchWalk")).toBe("crouchWalk");
+  });
+});
