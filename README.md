@@ -14,7 +14,7 @@ Você invadiu sem querer a mansão de uma bruxa. Ela está em casa, patrulha os 
 | Correr (mais rápido) | `Shift` |
 | Agachar (mais lento) | `Ctrl` ou `C` |
 | Interagir: abrir/fechar porta, entrar/sair do armário, reiniciar após ser pego | `E` ou `Espaço` |
-| Girar a câmera | mouse (arrastar) |
+| Girar a câmera | mouse (arrastar com o botão direito) |
 
 No celular (tela de toque, na horizontal): arraste no lado esquerdo para andar (joystick), arraste no lado direito para girar a câmera, e use os botões Interagir, Correr e Agachar. Toque na tela para reiniciar após ser pego.
 
