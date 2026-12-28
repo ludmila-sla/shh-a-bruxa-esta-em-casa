@@ -15,6 +15,8 @@ import { MANSION, type MansionMaterial } from "./MansionData";
 
 /** O Blender usa Y para o fundo da casa; no jogo esse eixo é Z, com origem deslocada. */
 const MODEL_Z = 24;
+/** Luz de preenchimento só da casa: clareia sem gastar luz dinâmica nem acender o brilho. */
+const FILL = new Color3(0.06, 0.05, 0.09);
 
 export interface Interior {
   show(floors: readonly number[]): void;
@@ -27,6 +29,7 @@ export async function loadInterior(scene: Scene, base: string = import.meta.env.
     wasmBinaryUrl: absolute(dracoBinaryUrl),
     fallbackUrl: absolute(dracoFallbackUrl),
   };
+  scene.ambientColor = Color3.White();
   const folder = `${base}assets/mansao/`;
   const textures = new Map<string, Texture>();
   const texture = (file: string): Texture => {
@@ -43,6 +46,7 @@ export async function loadInterior(scene: Scene, base: string = import.meta.env.
     if (found) return found;
     found = new StandardMaterial(`casa-${name}`, scene);
     found.diffuseColor = new Color3(...spec.cor);
+    found.ambientColor = FILL;
     const gloss = 1 - spec.rug;
     found.specularColor = spec.metal > 0.5 ? new Color3(...spec.cor).scale(0.5) : new Color3(gloss, gloss, gloss).scale(0.25);
     found.specularPower = 8 + gloss * 120;
@@ -72,7 +76,7 @@ export async function loadInterior(scene: Scene, base: string = import.meta.env.
         originals.add(original);
         const spec = MANSION.materiais[original.name];
         if (spec) mesh.material = material(original.name, spec);
-        mesh.sideOrientation = Material.CounterClockWiseSideOrientation;
+        mesh.sideOrientation = Material.ClockWiseSideOrientation;
         mesh.isPickable = false;
       }
       container.addAllToScene();
