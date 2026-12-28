@@ -518,7 +518,7 @@ export class Game {
     if (this.objective.doorUnlocked && !this.won && !player.isHidden) {
       const dx = player.mesh.position.x - EXIT_POINT.x;
       const dz = player.mesh.position.z - EXIT_POINT.z;
-      if (Math.hypot(dx, dz) <= EXIT_RADIUS && player.feetY < FLOOR_HEIGHT * 0.5) this.reachExit();
+      if (Math.hypot(dx, dz) <= EXIT_RADIUS && Math.abs(player.feetY) < FLOOR_HEIGHT * 0.5) this.reachExit();
     }
   }
 
@@ -808,7 +808,7 @@ export class Game {
       for (const remote of this.remotes.list()) {
         if (!this.objective.doorUnlocked || remote.hidden) continue;
         const feetY = remote.mesh.position.y - PLAYER_HEIGHT / 2;
-        if (feetY < FLOOR_HEIGHT * 0.5 && Math.hypot(remote.mesh.position.x - EXIT_POINT.x, remote.mesh.position.z - EXIT_POINT.z) <= EXIT_RADIUS) {
+        if (Math.abs(feetY) < FLOOR_HEIGHT * 0.5 && Math.hypot(remote.mesh.position.x - EXIT_POINT.x, remote.mesh.position.z - EXIT_POINT.z) <= EXIT_RADIUS) {
           this.objective.reachExit();
           this.finishGame(true);
         }

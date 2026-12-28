@@ -1,4 +1,4 @@
-import { CELL, COLS, FLOORS, FLOOR_HEIGHT, OPENINGS, STAIRS, type Opening, type Stair } from "./Layout";
+import { BASE_FLOOR, CELL, COLS, FLOORS, FLOOR_HEIGHT, OPENINGS, STAIRS, type Opening, type Stair } from "./Layout";
 
 export const SLAB_THICKNESS = 0.4;
 export const MAX_STEP = 0.8;
@@ -27,6 +27,8 @@ export interface NavPoint {
 
 export interface MansionGrid {
   readonly floors: number;
+  /** Número do andar mais baixo; `rows[i]` é o andar `base + i`. */
+  readonly base: number;
   readonly rows: readonly number[];
   readonly walls: readonly WallEdge[];
   charAt(floor: number, c: number, r: number): string;
@@ -56,13 +58,15 @@ export const buildGrid = (
   floorsData: readonly (readonly string[])[] = FLOORS,
   openings: readonly Opening[] = OPENINGS,
   stairs: readonly Stair[] = STAIRS,
+  base: number = BASE_FLOOR,
 ): MansionGrid => {
   const floors = floorsData.length;
+  const top = base + floors;
   const rows = floorsData.map((f) => f.length);
 
   const charAt = (f: number, c: number, r: number): string => {
-    if (f < 0 || f >= floors || c < 0 || c >= COLS || r < 0 || r >= rows[f]!) return EMPTY;
-    return floorsData[f]![r]![c] ?? EMPTY;
+    if (f < base || f >= top || c < 0 || c >= COLS || r < 0 || r >= rows[f - base]!) return EMPTY;
+    return floorsData[f - base]![r]![c] ?? EMPTY;
   };
   const isWalkable = (f: number, c: number, r: number): boolean => {
     const ch = charAt(f, c, r);
@@ -75,8 +79,8 @@ export const buildGrid = (
     openingMap.get(normEdge(f, a, b));
 
   const walls: WallEdge[] = [];
-  for (let f = 0; f < floors; f++) {
-    for (let r = 0; r < rows[f]!; r++) {
+  for (let f = base; f < top; f++) {
+    for (let r = 0; r < rows[f - base]!; r++) {
       for (let c = -1; c < COLS; c++) {
         const a = charAt(f, c, r);
         const b = charAt(f, c + 1, r);
@@ -86,7 +90,7 @@ export const buildGrid = (
         }
       }
     }
-    for (let r = -1; r < rows[f]!; r++) {
+    for (let r = -1; r < rows[f - base]!; r++) {
       for (let c = 0; c < COLS; c++) {
         const a = charAt(f, c, r);
         const b = charAt(f, c, r + 1);
@@ -103,11 +107,11 @@ export const buildGrid = (
   const stairAt = (f: number, c: number, r: number): Stair | undefined => stairCell.get(key(f, c, r))?.stair;
 
   const slabAt = (g: number, c: number, r: number): boolean => {
-    if (g >= floors) return charAt(floors - 1, c, r) !== EMPTY;
+    if (g >= top) return charAt(top - 1, c, r) !== EMPTY;
     const ch = charAt(g, c, r);
     if (ch === VOID) return false;
     if (ch !== EMPTY) return true;
-    return g > 0 && charAt(g - 1, c, r) !== EMPTY;
+    return g > base && charAt(g - 1, c, r) !== EMPTY;
   };
 
   const groundHeightAt = (x: number, z: number, y: number): number | null => {
@@ -118,7 +122,7 @@ export const buildGrid = (
       if (Math.abs(h - y) > MAX_STEP) return;
       if (best === null || Math.abs(h - y) < Math.abs(best - y)) best = h;
     };
-    for (let f = 0; f < floors; f++) {
+    for (let f = base; f < top; f++) {
       const info = stairCell.get(key(f, c, r));
       if (info) {
         const { stair, index } = info;
@@ -138,7 +142,7 @@ export const buildGrid = (
     const r = Math.floor(z / CELL);
     let best: Cell | null = null;
     let bestDiff = Number.POSITIVE_INFINITY;
-    for (let f = 0; f < floors; f++) {
+    for (let f = base; f < top; f++) {
       const info = stairCell.get(key(f, c, r));
       if (!info && !isWalkable(f, c, r)) continue;
       let h = f * FLOOR_HEIGHT;
@@ -160,8 +164,8 @@ export const buildGrid = (
   const ceilingY = (x: number, z: number, y: number): number => {
     const c = Math.floor(x / CELL);
     const r = Math.floor(z / CELL);
-    const f = Math.max(0, Math.floor((y + 0.5) / FLOOR_HEIGHT));
-    for (let g = f + 1; g <= floors; g++) {
+    const f = Math.max(base, Math.floor((y + 0.5) / FLOOR_HEIGHT));
+    for (let g = f + 1; g <= top; g++) {
       if (slabAt(g, c, r)) return g * FLOOR_HEIGHT - SLAB_THICKNESS;
     }
     return Number.POSITIVE_INFINITY;
@@ -181,8 +185,8 @@ export const buildGrid = (
     [0, -1],
   ];
   const all: Cell[] = [];
-  for (let f = 0; f < floors; f++) {
-    for (let r = 0; r < rows[f]!; r++) {
+  for (let f = base; f < top; f++) {
+    for (let r = 0; r < rows[f - base]!; r++) {
       for (let c = 0; c < COLS; c++) {
         if (!isWalkable(f, c, r)) continue;
         const here: Cell = { floor: f, c, r };
@@ -260,6 +264,7 @@ export const buildGrid = (
 
   return {
     floors,
+    base,
     rows,
     walls,
     charAt,

@@ -10,7 +10,7 @@ import { paintTexture, darkWood, rug, stoneFloor, wallpaper, windowMoon, woodFlo
 import { PLAYER_RADIUS } from "../../player/Player";
 import { Door } from "../Door";
 import type { NoiseSource } from "../../core/Config";
-import { CELL, FLOOR_HEIGHT, ROOMS, type Opening, type RoomInfo } from "./Layout";
+import { BASE_FLOOR, CELL, FLOOR_HEIGHT, ROOMS, type Opening, type RoomInfo } from "./Layout";
 import { EMPTY, VOID, type MansionGrid, type WallEdge } from "./Grid";
 
 export const WALL_THICKNESS = 0.24;
@@ -40,7 +40,7 @@ export interface MansionShell {
   readonly drawables: readonly Mesh[];
 }
 
-const roomOf = (floor: number, ch: string): RoomInfo | undefined => ROOMS[floor]?.[ch];
+const roomOf = (floor: number, ch: string): RoomInfo | undefined => ROOMS[floor - BASE_FLOOR]?.[ch];
 
 class Batcher {
   private readonly groups = new Map<string, { material: StandardMaterial; meshes: Mesh[] }>();
@@ -250,7 +250,7 @@ export function buildMansionShell(scene: Scene, grid: MansionGrid, noiseFor: (op
   }
 
   for (const w of grid.walls) {
-    if (w.opening) continue;
+    if (w.opening || w.floor < 0) continue;
     const [a, b] = sideChars(w);
     const outside = a === EMPTY ? 0 : b === EMPTY ? 1 : -1;
     if (outside < 0 || (a === EMPTY && b === EMPTY) || a === VOID || b === VOID) continue;
@@ -278,20 +278,21 @@ export function buildMansionShell(scene: Scene, grid: MansionGrid, noiseFor: (op
     return plane;
   };
   const maxRows = Math.max(...grid.rows);
-  for (let g = 0; g <= grid.floors; g++) {
+  const top = grid.base + grid.floors;
+  for (let g = grid.base; g <= top; g++) {
     for (let r = 0; r < maxRows; r++) {
       for (let c = 0; c < 12; c++) {
         if (!grid.slabAt(g, c, r)) continue;
         const x = (c + 0.5) * CELL;
         const z = (r + 0.5) * CELL;
-        const top = g < grid.floors ? grid.charAt(g, c, r) : EMPTY;
-        if (top !== EMPTY && top !== VOID) {
-          const f = floorMaterial(g, top);
+        const ground = g < top ? grid.charAt(g, c, r) : EMPTY;
+        if (ground !== EMPTY && ground !== VOID) {
+          const f = floorMaterial(g, ground);
           visual.add(`${f.key}-${g}`, f.material, planeAt("up", x, g * FLOOR_HEIGHT, z));
         } else {
           visual.add("roof", roofMat, planeAt("up", x, g * FLOOR_HEIGHT, z));
         }
-        if (g > 0 && grid.charAt(g - 1, c, r) !== EMPTY) {
+        if (g > grid.base && grid.charAt(g - 1, c, r) !== EMPTY) {
           visual.add("ceiling", ceilingMat, planeAt("down", x, g * FLOOR_HEIGHT - SLAB_DEPTH, z));
         }
       }

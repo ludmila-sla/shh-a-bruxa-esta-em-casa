@@ -28,11 +28,25 @@ export interface RoomInfo {
   readonly tint: readonly [number, number, number];
 }
 
+/** Número do andar mais baixo (porão); o térreo é o andar 0. */
+export const BASE_FLOOR = -1;
+
+export const BASEMENT = [
+  "VVVMMMLLLDDD",
+  "eVVMMMLLLDDD",
+  "eVVMMMLLLDDD",
+  "eVVMMMLLLDDD",
+  "bbbbbbbbbbbb",
+  "XXXXZZZZIIII",
+  "XXXXZZZZIIII",
+  "XXXXZZZZIIII",
+] as const;
+
 export const GROUND = [
   "KKKKJJJJJJLL",
-  "KKKKJJJJJJLL",
-  "KKKKJJJJJJLL",
-  "DDKKJJJJJJLL",
+  "vKKKJJJJJJLL",
+  "vKKKJJJJJJLL",
+  "vDKKJJJJJJLL",
   "CCCCCCCCCCCC",
   "OOOHHEHHHUUU",
   "OOOHHEHHHUUU",
@@ -62,9 +76,21 @@ export const SECOND = [
   "QQQQQQTTTTTT",
 ] as const;
 
-export const FLOORS: readonly (readonly string[])[] = [GROUND, FIRST, SECOND];
+export const FLOORS: readonly (readonly string[])[] = [BASEMENT, GROUND, FIRST, SECOND];
 
+/** Ambientes por andar, na mesma ordem de `FLOORS` (índice = andar - `BASE_FLOOR`). */
 export const ROOMS: readonly Record<string, RoomInfo>[] = [
+  {
+    V: { name: "Adega", floorStyle: "stone", tint: [0.6, 0.55, 0.5] },
+    M: { name: "Caldeira", floorStyle: "stone", tint: [0.65, 0.55, 0.5] },
+    L: { name: "Lavanderia", floorStyle: "stone", tint: [0.6, 0.65, 0.65] },
+    D: { name: "Depósito", floorStyle: "stone", tint: [0.55, 0.55, 0.5] },
+    b: { name: "Corredor do porão", floorStyle: "stone", tint: [0.55, 0.55, 0.6] },
+    X: { name: "Celas", floorStyle: "stone", tint: [0.5, 0.55, 0.55] },
+    Z: { name: "Cripta", floorStyle: "stone", tint: [0.55, 0.6, 0.5] },
+    I: { name: "Sala de ritual", floorStyle: "stone", tint: [0.65, 0.5, 0.55] },
+    e: { name: "Escada do porão", floorStyle: "stone", tint: [0.55, 0.55, 0.55] },
+  },
   {
     K: { name: "Cozinha", floorStyle: "stone", tint: [0.95, 0.9, 0.8] },
     J: { name: "Sala de jantar", floorStyle: "wood", tint: [0.9, 0.7, 0.75] },
@@ -75,6 +101,7 @@ export const ROOMS: readonly Record<string, RoomInfo>[] = [
     H: { name: "Hall principal", floorStyle: "stone", tint: [0.9, 0.85, 0.95] },
     U: { name: "Estufa", floorStyle: "stone", tint: [0.7, 0.9, 0.75] },
     E: { name: "Escadaria principal", floorStyle: "wood", tint: [0.85, 0.8, 0.9] },
+    v: { name: "Vão da escada do porão", floorStyle: "wood", tint: [0.85, 0.8, 0.9] },
   },
   {
     G: { name: "Quarto de hóspedes", floorStyle: "wood", tint: [0.8, 0.85, 1] },
@@ -97,11 +124,21 @@ export const ROOMS: readonly Record<string, RoomInfo>[] = [
 ];
 
 export const STAIRS: readonly Stair[] = [
+  { id: "escada-porao", fromFloor: -1, cells: [[0, 3], [0, 2], [0, 1]], dir: [0, -1] },
   { id: "escada-principal", fromFloor: 0, cells: [[5, 7], [5, 6], [5, 5]], dir: [0, -1] },
   { id: "escada-sotao", fromFloor: 1, cells: [[10, 6], [9, 6], [8, 6]], dir: [-1, 0] },
 ];
 
 export const OPENINGS: readonly Opening[] = [
+  { floor: -1, a: [1, 3], b: [1, 4], kind: "door" },
+  { floor: -1, a: [4, 3], b: [4, 4], kind: "door" },
+  { floor: -1, a: [7, 3], b: [7, 4], kind: "door" },
+  { floor: -1, a: [10, 3], b: [10, 4], kind: "door" },
+  { floor: -1, a: [1, 4], b: [1, 5], kind: "door" },
+  { floor: -1, a: [6, 4], b: [6, 5], kind: "door" },
+  { floor: -1, a: [10, 4], b: [10, 5], kind: "door" },
+  { floor: -1, a: [0, 3], b: [0, 4], kind: "arch" },
+  { floor: 0, a: [0, 0], b: [0, 1], kind: "arch" },
   { floor: 0, a: [3, 3], b: [3, 4], kind: "door" },
   { floor: 0, a: [6, 3], b: [6, 4], kind: "door" },
   { floor: 0, a: [10, 3], b: [10, 4], kind: "door" },
@@ -190,7 +227,7 @@ const RAW_DECOR: readonly Decor[] = [
   H("candle_triple", 0, 12, 3, 0, { y: 0.85, lamp: true }),
   F("shelf_A_big", 0, 9.4, 0.7, 0, { solid: [2, 0.7] }),
   F("table_medium", 0, 3, 3, 0, { solid: [1.6, 1.2] }),
-  F("shelf_B_small_decorated", 0, 0.7, 4.2, Math.PI / 2, { solid: [0.7, 1.6] }),
+  F("shelf_B_small_decorated", 0, 2.7, 4.2, Math.PI / 2, { solid: [0.7, 1.6] }),
   H("candle", 0, 3, 3, 0, { y: 0.85, lamp: true }),
   F("couch", 0, 21, 1.4, 0, { solid: [2.4, 1.0] }),
   F("armchair", 0, 18.8, 5, Math.PI * 0.75),
@@ -308,6 +345,8 @@ export const WITCH_ROUTINE: readonly RoutineStop[] = [
   { floor: 2, c: 1, r: 3, activity: "pocao", seconds: 5 },
   { floor: 2, c: 8, r: 3, activity: "olhar", seconds: 3 },
   { floor: 2, c: 2, r: 6, activity: "sentar", seconds: 4 },
+  { floor: -1, c: 10, r: 6, activity: "pocao", seconds: 5 },
+  { floor: -1, c: 2, r: 1, activity: "olhar", seconds: 3 },
 ];
 
 export const PLAYER_SPAWNS: readonly (readonly [number, number])[] = [

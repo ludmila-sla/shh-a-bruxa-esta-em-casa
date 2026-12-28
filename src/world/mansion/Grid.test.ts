@@ -16,7 +16,7 @@ describe("TEST-020 mansão: navegação", () => {
   it("a porta principal e o ponto de saída são alcançáveis", () => {
     const door = grid.path(spawn(0), { floor: 0, c: 5, r: 8 });
     expect(door).not.toBeNull();
-    expect(EXIT_POINT.z).toBeGreaterThan(grid.rows[0]! * CELL);
+    expect(EXIT_POINT.z).toBeGreaterThan(grid.rows[-grid.base]! * CELL);
   });
 
   it("a chave está em célula caminhável do andar 2 e é alcançável", () => {
@@ -108,6 +108,26 @@ describe("TEST-020 mansão: escadas e alturas", () => {
   });
 });
 
+describe("TEST-043 mansão: porão", () => {
+  it("tem piso um andar abaixo do térreo e teto na laje", () => {
+    const [x, z] = [5 * CELL + 1, 6 * CELL + 1];
+    expect(grid.groundHeightAt(x, z, -FLOOR_HEIGHT)).toBe(-FLOOR_HEIGHT);
+    expect(grid.ceilingY(x, z, -FLOOR_HEIGHT)).toBeCloseTo(-0.4, 5);
+    expect(grid.cellAt(x, z, -FLOOR_HEIGHT)).toEqual({ floor: -1, c: 5, r: 6 });
+  });
+
+  it("é alcançável pela escada a partir do térreo, e a bruxa consegue ir até lá", () => {
+    const path = grid.path(witch, { floor: -1, c: 10, r: 6 });
+    expect(path).not.toBeNull();
+    expect(path!.cells.some((c) => grid.stairAt(c.floor, c.c, c.r)?.id === "escada-porao")).toBe(true);
+  });
+
+  it("o vão da escada não é piso do térreo", () => {
+    expect(grid.isWalkable(0, 0, 2)).toBe(false);
+    expect(grid.slabAt(0, 0, 2)).toBe(false);
+  });
+});
+
 describe("TEST-020 mansão: paredes", () => {
   it("há parede entre ambientes diferentes e nenhuma dentro do mesmo ambiente", () => {
     const has = (floor: number, orient: "x" | "z", c: number, r: number): boolean =>
@@ -141,7 +161,7 @@ describe("TEST-020 mansão: coerência do layout", () => {
   it("a decoração fica em células caminháveis (ou no exterior do térreo)", () => {
     const bad = DECOR.filter((d) => {
       const c = cellOf(d.floor, d.x, d.z);
-      if (d.floor === 0 && c.r >= grid.rows[0]!) return false;
+      if (d.floor === 0 && c.r >= grid.rows[-grid.base]!) return false;
       return !grid.isWalkable(c.floor, c.c, c.r);
     }).map((d) => `${d.model}@${d.floor}:${d.x},${d.z}`);
     expect(bad).toEqual([]);

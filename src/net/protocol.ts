@@ -1,5 +1,5 @@
 export const SEND_HZ = 12;
-export const NET_LIMITS = { coord: 200, floors: 4 } as const;
+export const NET_LIMITS = { coord: 200, floors: 4, depth: 5 } as const;
 
 export type Movement = 0 | 1 | 2 | 3;
 
@@ -61,12 +61,12 @@ export function parseGameMessage(raw: unknown): Incoming | null {
   const from = m.from;
   switch (m.t) {
     case "state":
-      if (isNum(m.x, -COORD, COORD) && isNum(m.y, -2, HEIGHT) && isNum(m.z, -COORD, COORD) && isNum(m.yaw, -10, 10) && isNum(m.mv, 0, 3) && Number.isInteger(m.mv) && isBit(m.hid) && isNum(m.ap, 0, 8) && Number.isInteger(m.ap)) {
+      if (isNum(m.x, -COORD, COORD) && isNum(m.y, -NET_LIMITS.depth, HEIGHT) && isNum(m.z, -COORD, COORD) && isNum(m.yaw, -10, 10) && isNum(m.mv, 0, 3) && Number.isInteger(m.mv) && isBit(m.hid) && isNum(m.ap, 0, 8) && Number.isInteger(m.ap)) {
         return { t: "state", x: m.x, y: m.y, z: m.z, yaw: m.yaw, mv: m.mv as Movement, hid: m.hid, ap: m.ap, from };
       }
       return null;
     case "snap":
-      if (isNum(m.seq, 0, 1e9) && isNum(m.wx, -COORD, COORD) && isNum(m.wy, -2, HEIGHT) && isNum(m.wz, -COORD, COORD) && isNum(m.wyaw, -10, 10) && isNum(m.ws, 0, 4) && Number.isInteger(m.ws) && isBit(m.wmv) && isBit(m.key) && isBit(m.unlocked)) {
+      if (isNum(m.seq, 0, 1e9) && isNum(m.wx, -COORD, COORD) && isNum(m.wy, -NET_LIMITS.depth, HEIGHT) && isNum(m.wz, -COORD, COORD) && isNum(m.wyaw, -10, 10) && isNum(m.ws, 0, 4) && Number.isInteger(m.ws) && isBit(m.wmv) && isBit(m.key) && isBit(m.unlocked)) {
         return { t: "snap", seq: m.seq, wx: m.wx, wy: m.wy, wz: m.wz, wyaw: m.wyaw, ws: m.ws, wmv: m.wmv, key: m.key, unlocked: m.unlocked, from };
       }
       return null;

@@ -6,7 +6,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { color, makeMaterial } from "./Palette";
 import { paintTexture, sky } from "./Textures";
 import type { PropLibrary } from "../assets/PropLibrary";
-import { WORLD_SCALE as K } from "../world/mansion/Layout";
+import { CELL, COLS, GROUND, WORLD_SCALE as K } from "../world/mansion/Layout";
 
 function makeTree(scene: Scene, material: StandardMaterial): Mesh {
   const parts: Mesh[] = [];
@@ -27,6 +27,8 @@ function makeTree(scene: Scene, material: StandardMaterial): Mesh {
   return merged;
 }
 
+const GROUND_UNDER_ROOF = GROUND.length - 1;
+
 export function buildEnvironment(scene: Scene, props: PropLibrary | null): void {
   const skyMaterial = new StandardMaterial("sky-material", scene);
   skyMaterial.backFaceCulling = false;
@@ -39,11 +41,21 @@ export function buildEnvironment(scene: Scene, props: PropLibrary | null): void 
   dome.isPickable = false;
   dome.checkCollisions = false;
 
-  const ground = MeshBuilder.CreateGround("outside-ground", { width: 260, height: 260 }, scene);
-  ground.position.y = -0.03;
-  ground.material = makeMaterial(scene, "outside-ground", "#101a1c", { specular: 0 });
-  ground.isPickable = false;
-  ground.checkCollisions = false;
+  const groundMaterial = makeMaterial(scene, "outside-ground", "#101a1c", { specular: 0 });
+  const [houseX, houseZ] = [COLS * CELL, GROUND_UNDER_ROOF * CELL];
+  const around: readonly (readonly [number, number, number, number])[] = [
+    [-130, 0, -130, 130],
+    [houseX, 130, -130, 130],
+    [0, houseX, -130, 0],
+    [0, houseX, houseZ, 130],
+  ];
+  for (const [x0, x1, z0, z1] of around) {
+    const ground = MeshBuilder.CreateGround("outside-ground", { width: x1 - x0, height: z1 - z0 }, scene);
+    ground.position.set((x0 + x1) / 2, -0.03, (z0 + z1) / 2);
+    ground.material = groundMaterial;
+    ground.isPickable = false;
+    ground.checkCollisions = false;
+  }
 
   const treeMaterial = makeMaterial(scene, "tree-material", "#0b1218", { specular: 0 });
   treeMaterial.emissiveColor = color("#070b14");
