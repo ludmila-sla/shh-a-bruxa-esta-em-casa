@@ -14,11 +14,26 @@ function files(dir: string): string[] {
   });
 }
 
-function glbNodeNames(file: string): Set<string> {
+interface Gltf {
+  nodes?: { name?: string }[];
+  skins?: unknown[];
+  animations?: { name?: string }[];
+  meshes?: { primitives: { indices: number }[] }[];
+  accessors?: { count: number }[];
+}
+
+const MAX_CHARACTER_BYTES = 4 * 1024 * 1024;
+const MAX_CHARACTER_TRIANGLES = 8000;
+const USED_CLIPS = ["Idle", "Walking_A", "Running_A", "Walking_C", "Crouch_Idle", "Death_A", "Cheer", "Spellcasting", "Interact"];
+
+function glbJson(file: string): Gltf {
   const buffer = readFileSync(file);
   const jsonLength = buffer.readUInt32LE(12);
-  const json = JSON.parse(buffer.subarray(20, 20 + jsonLength).toString("utf8")) as { nodes?: { name?: string }[] };
-  return new Set((json.nodes ?? []).map((node) => node.name ?? ""));
+  return JSON.parse(buffer.subarray(20, 20 + jsonLength).toString("utf8")) as Gltf;
+}
+
+function glbNodeNames(file: string): Set<string> {
+  return new Set((glbJson(file).nodes ?? []).map((node) => node.name ?? ""));
 }
 
 describe("assets", () => {
@@ -30,12 +45,38 @@ describe("assets", () => {
     expect(missing).toEqual([]);
   });
 
-  it("todo arquivo registrado declara licença CC0", () => {
+  it("registra a licença e inclui todos os modelos carregados", () => {
     const registry = readFileSync(join(root, "ASSETS.md"), "utf8");
     expect(registry).toContain("CC0");
     for (const name of [...CHARACTER_FILES, ...PACK_FILES]) {
       expect(statSync(join(assetsDir, "models", `${name}.glb`)).size).toBeGreaterThan(0);
     }
+  });
+
+  it.each(CHARACTER_FILES)("o personagem %s tem esqueleto, os clipes usados e até 4 MB", (name) => {
+    const file = join(assetsDir, "models", `${name}.glb`);
+    const gltf = glbJson(file);
+    expect(gltf.skins?.length).toBeGreaterThan(0);
+    expect((gltf.animations ?? []).map((animation) => animation.name)).toEqual(expect.arrayContaining(USED_CLIPS));
+    expect(statSync(file).size).toBeLessThanOrEqual(MAX_CHARACTER_BYTES);
+  });
+
+  it.each(CHARACTER_FILES)("o personagem %s cabe no orçamento de triângulos do celular", (name) => {
+    const gltf = glbJson(join(assetsDir, "models", `${name}.glb`));
+    const triangles = (gltf.meshes ?? [])
+      .flatMap((mesh) => mesh.primitives)
+      .reduce((total, primitive) => total + gltf.accessors![primitive.indices]!.count / 3, 0);
+    expect(triangles).toBeLessThanOrEqual(MAX_CHARACTER_TRIANGLES);
+  });
+
+  it.each(["lua", "bruxa"])("o personagem %s leva o chapéu", (name) => {
+    expect(glbNodeNames(join(assetsDir, "models", `${name}.glb`))).toContain("Hat");
+  });
+
+  it("publica junto do jogo o crédito dos modelos dos personagens", () => {
+    const credit = readFileSync(join(assetsDir, "licenses", "personagens.txt"), "utf8");
+    expect(credit).toContain("meshy.ai");
+    expect(credit).toContain("creativecommons.org/licenses/by/4.0");
   });
 
   it("todo modelo usado no Layout existe nos pacotes GLB", () => {

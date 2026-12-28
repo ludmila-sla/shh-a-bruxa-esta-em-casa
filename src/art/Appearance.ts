@@ -11,20 +11,18 @@ export interface Appearance extends CharacterOptions {
 }
 
 export const APPEARANCES: readonly Appearance[] = [
-  { id: "sombra", name: "Sombra", blurb: "Capuz escuro e passos de gato. Some em qualquer canto.", character: "rogue_hooded" },
-  { id: "raposa", name: "Raposa", blurb: "Esperta e ágil. Sempre acha o caminho mais curto.", character: "rogue" },
-  { id: "escudeiro", name: "Escudeiro", blurb: "Armadura reluzente e coragem de sobra. Passos mais silenciosos.", character: "knight", quiet: true },
-  { id: "urso", name: "Urso", blurb: "Grandalhão de coração mole. Tenta não fazer barulho.", character: "barbarian" },
-  { id: "lua", name: "Lua", blurb: "Estudiosa dos mistérios da casa, com capa azul-esverdeada.", character: "mage", tint: [0.55, 1, 0.95] },
+  { id: "sombra", name: "Sombra", blurb: "Capuz escuro e passos de gato. Some em qualquer canto.", character: "sombra" },
+  { id: "raposa", name: "Raposa", blurb: "Esperta e ágil. Sempre acha o caminho mais curto.", character: "raposa" },
+  { id: "escudeiro", name: "Escudeiro", blurb: "Armadura reluzente e coragem de sobra. Passos mais silenciosos.", character: "escudeiro", quiet: true },
+  { id: "urso", name: "Urso", blurb: "Grandalhão de coração mole. Tenta não fazer barulho.", character: "urso" },
+  { id: "lua", name: "Lua", blurb: "Estudiosa dos mistérios da casa, de vestido verde e chapéu pontudo.", character: "lua" },
 ];
 
 export const WITCH_APPEARANCE: Appearance = {
   id: "bruxa",
   name: "Bruxa",
   blurb: "A dona da casa.",
-  character: "mage",
-  tint: [0.95, 0.35, 0.6],
-  accessories: "witch",
+  character: "bruxa",
 };
 
 export function appearanceFor(id: string): number {

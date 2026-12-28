@@ -4,6 +4,21 @@ import { createRelay, type Relay } from "../../server/relay.mjs";
 import { MAX_MESSAGE_BYTES, validateEnvelope } from "../../server/protocol.mjs";
 import { Interpolator, parseGameMessage, type Incoming } from "./protocol";
 import { NetClient, type NetRole } from "./NetClient";
+import { remoteMoving } from "./RemotePlayers";
+
+describe("animação do jogador remoto", () => {
+  it("agachado só anda quando há deslocamento", () => {
+    expect(remoteMoving(3, 0, 1 / 60)).toBe(false);
+    expect(remoteMoving(3, 0.02, 1 / 60)).toBe(true);
+    expect(remoteMoving(3, 0, 0)).toBe(false);
+  });
+
+  it("parado, andando e correndo seguem o estado anunciado", () => {
+    expect(remoteMoving(0, 0.02, 1 / 60)).toBe(false);
+    expect(remoteMoving(1, 0, 1 / 60)).toBe(true);
+    expect(remoteMoving(2, 0, 1 / 60)).toBe(true);
+  });
+});
 
 describe("TEST-025: validação e limites", () => {
   it("rejeita envelope malformado, grande, desconhecido ou com código ruim", () => {

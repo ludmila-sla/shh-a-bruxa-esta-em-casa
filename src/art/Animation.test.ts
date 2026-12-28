@@ -8,6 +8,7 @@ describe("selectClip", () => {
     expect(selectClip({ ...NEUTRAL_POSE, moving: true, running: true })).toBe("Running_A");
     expect(selectClip({ ...NEUTRAL_POSE, moving: true, crouching: true })).toBe("Walking_C");
   });
+  it("agachado parado usa o clipe de agachado parado", () => expect(selectClip({ ...NEUTRAL_POSE, crouching: true })).toBe("Crouch_Idle"));
   it("captura e vitoria tem prioridade", () => {
     expect(selectClip({ ...NEUTRAL_POSE, moving: true, captured: true })).toBe("Death_A");
     expect(selectClip({ ...NEUTRAL_POSE, celebrating: true, moving: true })).toBe("Cheer");

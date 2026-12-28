@@ -1,0 +1,12 @@
+Modelos dos personagens
+
+Corpos (Lua, bruxa da casa e Raposa): gerados com MakeHuman (makehumancommunity.org), CC0.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Animações: em parte derivadas do CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu).
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+
+Chapéus de Lua e da bruxa: modelos gerados com Meshy (https://www.meshy.ai),
+licença Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
+Alterações: malha reconstruída e reduzida, textura reassada e presa à cabeça.
