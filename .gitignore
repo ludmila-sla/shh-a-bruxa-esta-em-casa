@@ -5,3 +5,18 @@ dist
 docs/
 .dist
 
+
+# imagens e fontes que o jogo publicado não usa
+*.png
+*.jpg
+*.jpeg
+*.webp
+!public/**/*.png
+!public/**/*.webp
+*.blend
+*.blend1
+blender/renders
+blender/texturas
+blender/modelos
+modelos-3d/
+__pycache__/
