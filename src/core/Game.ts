@@ -29,7 +29,7 @@ import { TouchUI } from "../ui/TouchUI";
 import { NoiseSystem, type NoiseEvent } from "../world/NoiseSystem";
 import type { Cell } from "../world/mansion/Grid";
 import type { HideEntry, PropEntry } from "../world/mansion/Furnishing";
-import { EXIT_POINT, FLOOR_HEIGHT, MAIN_DOOR_ID, PLAYER_SPAWNS } from "../world/mansion/Layout";
+import { EXIT_POINT, EXIT_RADIUS, FLOOR_HEIGHT, MAIN_DOOR_ID, PLAYER_SPAWNS } from "../world/mansion/Layout";
 import { Witch, WITCH_HEIGHT } from "../witch/Witch";
 import type { HideCell, Perception, WitchState } from "../witch/WitchBrain";
 import { buildWorld, type World } from "./World";
@@ -41,7 +41,6 @@ import { hardwareScalingLevel, isPortrait } from "./Render";
 const CAMERA_RADIUS = 3.5;
 const MAX_FRAME_SECONDS = 0.1;
 const SAME_FLOOR = 2.2;
-const EXIT_RADIUS = 1.2;
 const REMOTE_IMMUNITY = 8;
 const REMOTE_DEATH_ANIMATION = 2.5;
 const SNAPSHOT_GRACE = 1.5;
@@ -520,11 +519,15 @@ export class Game {
       if (source === "walk" || source === "run") this.audio.cue("footstep");
     }
 
-    if (this.objective.doorUnlocked && !this.won && !player.isHidden) {
+    if (this.objective.doorUnlocked && this.mainDoorOpen() && !this.won && !player.isHidden) {
       const dx = player.mesh.position.x - EXIT_POINT.x;
       const dz = player.mesh.position.z - EXIT_POINT.z;
       if (Math.hypot(dx, dz) <= EXIT_RADIUS && Math.abs(player.feetY) < FLOOR_HEIGHT * 0.5) this.reachExit();
     }
+  }
+
+  private mainDoorOpen(): boolean {
+    return this.world.shell.doors.some((d) => d.id === MAIN_DOOR_ID && d.door.isOpen);
   }
 
   private reachExit(): void {
@@ -811,7 +814,7 @@ export class Game {
     }
     if (this.mode === "host") {
       for (const remote of this.remotes.list()) {
-        if (!this.objective.doorUnlocked || remote.hidden) continue;
+        if (!this.objective.doorUnlocked || !this.mainDoorOpen() || remote.hidden) continue;
         const feetY = remote.mesh.position.y - PLAYER_HEIGHT / 2;
         if (Math.abs(feetY) < FLOOR_HEIGHT * 0.5 && Math.hypot(remote.mesh.position.x - EXIT_POINT.x, remote.mesh.position.z - EXIT_POINT.z) <= EXIT_RADIUS) {
           this.objective.reachExit();

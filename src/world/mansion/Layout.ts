@@ -262,6 +262,7 @@ export const PLAYER_SPAWNS: readonly (readonly [number, number])[] = [
 ];
 
 export const WITCH_START = { floor: 0, c: 1, r: 1 } as const;
-export const EXIT_POINT = { x: 11 * WORLD_SCALE, z: 20.6 * WORLD_SCALE } as const;
+export const EXIT_POINT = { x: 5.5 * CELL, z: 9 * CELL } as const;
+export const EXIT_RADIUS = 1.2;
 export const MAIN_DOOR_ID = "porta-principal";
 export const HIDING_SPOTS: readonly HideSpec[] = [...MANSION.esconderijos.map((h) => ({ ...h, kind: HIDE_KINDS[h.id]! })), CURTAIN];

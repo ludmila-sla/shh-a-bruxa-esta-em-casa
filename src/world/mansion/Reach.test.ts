@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { Config } from "../../core/Config";
 import { PLAYER_HEIGHT, PLAYER_RADIUS } from "../../player/Player";
 import { buildGrid } from "./Grid";
-import { CELL, FLOOR_HEIGHT, HIDING_SPOTS, KEY_ITEM, MAIN_DOOR_ID, OPENINGS, PLAYER_SPAWNS, PROPS, STAIRS, WITCH_ROUTINE } from "./Layout";
+import { CELL, EXIT_POINT, EXIT_RADIUS, FLOOR_HEIGHT, HIDING_SPOTS, KEY_ITEM, MAIN_DOOR_ID, OPENINGS, PLAYER_SPAWNS, PROPS, STAIRS, WITCH_ROUTINE } from "./Layout";
 import { MANSION, furnitureCollider } from "./MansionData";
 import { WALL_COLLIDER_HEIGHT, WALL_THICKNESS } from "./MansionBuilder";
 import { visibleFloors } from "./Visibility";
@@ -96,6 +96,10 @@ const isStair = (floor: number, c: number, r: number): boolean =>
 describe("TEST-041 mansão mobiliada: tudo continua alcançável", () => {
   it("o jogador nasce em pontos livres", () => {
     for (const [c, r] of PLAYER_SPAWNS) expect(free((c + 0.5) * CELL, (r + 0.5) * CELL, 0), `${c},${r}`).toBe(true);
+  });
+
+  it("alcança o ponto de saída, para dar para vencer", () => {
+    expect(near(0, EXIT_POINT.x, EXIT_POINT.z, EXIT_RADIUS)).toBe(true);
   });
 
   it("alcança a chave e a porta principal", () => {

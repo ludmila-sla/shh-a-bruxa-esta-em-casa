@@ -16,7 +16,7 @@ describe("TEST-020 mansão: navegação", () => {
   it("a porta principal e o ponto de saída são alcançáveis", () => {
     const door = grid.path(spawn(0), { floor: 0, c: 5, r: 8 });
     expect(door).not.toBeNull();
-    expect(EXIT_POINT.z).toBeGreaterThan(grid.rows[-grid.base]! * CELL);
+    expect(EXIT_POINT.z).toBeLessThanOrEqual(grid.rows[-grid.base]! * CELL);
   });
 
   it("a chave está em célula caminhável do andar 2 e é alcançável", () => {
