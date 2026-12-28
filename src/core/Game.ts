@@ -11,6 +11,7 @@ import { loadAssets, type AssetLibrary } from "../assets/AssetLoader";
 import { AudioManager } from "../audio/AudioManager";
 import type { InputManager } from "../input/InputManager";
 import { applyCameraDrag } from "../input/CameraDrag";
+import { rotateWithRightButton } from "../input/CameraMouse";
 import { EVENT_TEXT, EventScheduler, type ComicEvent } from "../game/Events";
 import { Objective } from "../game/Objective";
 import { loadSettings, saveSettings, type Settings } from "../game/Settings";
@@ -164,6 +165,7 @@ export class Game {
     this.camera.minZ = 0.1;
     this.camera.attachControl(canvas, true);
     if (touch) this.camera.inputs.removeByType("ArcRotateCameraPointersInput");
+    else rotateWithRightButton(this.camera);
     this.applySensitivity();
 
     const tapRestart = (): void => {
