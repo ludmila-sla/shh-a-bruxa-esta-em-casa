@@ -158,6 +158,13 @@ export class Screens {
       "font:14px " + FONT + ";opacity:.8;max-width:520px;padding:0 12px",
       this.touch ? "Joystick para andar, arraste para olhar. Agache para ficar mais silenciosa(o)." : "WASD ou setas: andar. Shift: correr. Ctrl: agachar. E ou Espaço: interagir.",
     );
+    const credits = el(doc, "div", "font-size:12px;opacity:.7", "Chapéus: modelos Meshy (meshy.ai), CC BY 4.0, adaptados. ");
+    const link = el(doc, "a", "color:#ffb347", "Créditos");
+    link.href = "assets/licenses/personagens.txt";
+    link.target = "_blank";
+    link.rel = "noopener";
+    credits.append(link);
+    help.append(credits);
     this.menu.replaceChildren(title, sub, play, online, this.menuStatus, config, help);
   }
 

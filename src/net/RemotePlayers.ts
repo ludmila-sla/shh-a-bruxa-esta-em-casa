@@ -8,6 +8,12 @@ import type { AssetLibrary } from "../assets/AssetLoader";
 import { PLAYER_HEIGHT, approachAngle } from "../player/Player";
 import { Interpolator, type PlayerState } from "./protocol";
 
+const CROUCH_MOVE_SPEED = 0.2;
+
+export function remoteMoving(movement: number, distance: number, dt: number): boolean {
+  return movement === 3 ? distance > CROUCH_MOVE_SPEED * dt : movement > 0;
+}
+
 export interface RemotePlayer {
   readonly id: string;
   readonly mesh: Mesh;
@@ -78,14 +84,16 @@ export class RemotePlayers {
   update(dt: number, now: number): void {
     for (const remote of this.players.values()) {
       const sample = remote.interp.at(now);
+      let distance = 0;
       if (sample) {
+        distance = Math.hypot(sample.x - remote.mesh.position.x, sample.z - remote.mesh.position.z);
         remote.mesh.position.set(sample.x, sample.y + PLAYER_HEIGHT / 2, sample.z);
         remote.mesh.rotation.y = approachAngle(remote.mesh.rotation.y, sample.yaw, Math.min(1, dt * 12));
       }
       if (remote.view) {
         remote.view.root.rotation.y = MODEL_YAW_OFFSET;
         remote.view.setVisible(!remote.hidden);
-        remote.view.setPose({ ...NEUTRAL_POSE, moving: remote.movement > 0, running: remote.movement === 2, crouching: remote.movement === 3, captured: remote.captured });
+        remote.view.setPose({ ...NEUTRAL_POSE, moving: remoteMoving(remote.movement, distance, dt), running: remote.movement === 2, crouching: remote.movement === 3, captured: remote.captured });
         remote.view.update(dt);
       }
     }

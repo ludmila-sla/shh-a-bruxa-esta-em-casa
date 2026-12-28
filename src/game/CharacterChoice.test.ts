@@ -17,7 +17,7 @@ describe("catálogo de personagens (TEST-030)", () => {
   });
 
   it("cada aparência é distinta das demais e da bruxa", () => {
-    const sig = (a: (typeof APPEARANCES)[number]): string => JSON.stringify([a.character, a.tint ?? null, a.accessories ?? null]);
+    const sig = (a: (typeof APPEARANCES)[number]): string => a.character;
     const sigs = APPEARANCES.map(sig);
     expect(new Set(sigs).size).toBe(5);
     expect(sigs).not.toContain(sig(WITCH_APPEARANCE));

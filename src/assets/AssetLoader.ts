@@ -3,7 +3,7 @@ import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { LoadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader";
 import "@babylonjs/loaders/glTF/2.0";
 
-export const CHARACTER_FILES = ["mage", "rogue_hooded", "rogue", "knight", "barbarian"] as const;
+export const CHARACTER_FILES = ["lua", "raposa", "sombra", "escudeiro", "urso", "bruxa"] as const;
 export type CharacterId = (typeof CHARACTER_FILES)[number];
 export const PACK_FILES = ["halloween"] as const;
 export type PackId = (typeof PACK_FILES)[number];

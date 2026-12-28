@@ -1,4 +1,4 @@
-export type Clip = "Idle" | "Walking_A" | "Running_A" | "Walking_C" | "Interact" | "PickUp" | "Death_A" | "Hit_A" | "Cheer" | "Spellcasting" | "Throw";
+export type Clip = "Idle" | "Walking_A" | "Running_A" | "Walking_C" | "Crouch_Idle" | "Interact" | "PickUp" | "Death_A" | "Hit_A" | "Cheer" | "Spellcasting" | "Throw";
 
 export interface PoseState {
   readonly moving: boolean;
@@ -18,7 +18,7 @@ export function selectClip(pose: PoseState): Clip {
   if (pose.celebrating) return "Cheer";
   if (pose.reaction) return pose.reaction;
   if (pose.moving) return pose.crouching ? "Walking_C" : pose.running ? "Running_A" : "Walking_A";
-  if (pose.crouching) return "Walking_C";
+  if (pose.crouching) return "Crouch_Idle";
   if (pose.activity === "pocao") return "Spellcasting";
   if (pose.activity === "olhar") return "Interact";
   return "Idle";
