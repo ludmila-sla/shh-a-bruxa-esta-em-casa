@@ -8,7 +8,9 @@ import { PropLibrary } from "../assets/PropLibrary";
 import { buildGrid, type MansionGrid } from "../world/mansion/Grid";
 import { buildMansionShell, type MansionShell } from "../world/mansion/MansionBuilder";
 import { furnishMansion, type Furnishing, type LampPoint } from "../world/mansion/Furnishing";
+import type { Interior } from "../world/mansion/Interior";
 import { FLOOR_HEIGHT, MAIN_DOOR_ID } from "../world/mansion/Layout";
+import { visibleFloors } from "../world/mansion/Visibility";
 import type { NoiseSource } from "./Config";
 
 const LIGHT_COUNT = 2;
@@ -21,6 +23,7 @@ export interface World {
   readonly shell: MansionShell;
   readonly furnishing: Furnishing;
   readonly props: PropLibrary | null;
+  readonly missingModels: readonly string[];
   updateLights(focus: { x: number; y: number; z: number }, dt: number): void;
 }
 
@@ -33,14 +36,16 @@ export function nearestLamps(lamps: readonly LampPoint[], focus: { x: number; y:
   return [...lamps].sort((a, b) => lampScore(a, focus) - lampScore(b, focus)).slice(0, count);
 }
 
-export function buildWorld(scene: Scene, assets: AssetLibrary | null): World {
+export function buildWorld(scene: Scene, assets: AssetLibrary | null, interior: Interior | null = null): World {
   const props = assets ? new PropLibrary(scene, assets) : null;
   const grid = buildGrid();
   const noiseFor = (opening: { id?: string }, floor: number): NoiseSource =>
     opening.id === MAIN_DOOR_ID || floor === 2 ? "doorRusty" : "doorQuiet";
   const shell = buildMansionShell(scene, grid, noiseFor);
-  const furnishing = furnishMansion(scene, props);
+  if (interior) shell.hideInterior();
+  const furnishing = furnishMansion(scene);
   buildEnvironment(scene, props);
+  const missingModels = props ? [...props.missing] : [];
 
   const lights: PointLight[] = [];
   for (let i = 0; i < LIGHT_COUNT; i++) {
@@ -53,6 +58,7 @@ export function buildWorld(scene: Scene, assets: AssetLibrary | null): World {
   }
 
   const updateLights = (focus: { x: number; y: number; z: number }, dt: number): void => {
+    interior?.show(visibleFloors(focus));
     const chosen = nearestLamps(furnishing.lamps, focus, LIGHT_COUNT);
     const k = Math.min(1, dt * LIGHT_FOLLOW);
     lights.forEach((light, i) => {
@@ -68,5 +74,5 @@ export function buildWorld(scene: Scene, assets: AssetLibrary | null): World {
     });
   };
 
-  return { grid, shell, furnishing, props, updateLights };
+  return { grid, shell, furnishing, props, missingModels, updateLights };
 }

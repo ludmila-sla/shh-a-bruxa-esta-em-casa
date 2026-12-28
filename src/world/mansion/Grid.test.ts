@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildGrid, MAX_STEP, type Cell } from "./Grid";
-import { CELL, DECOR, EXIT_POINT, FLOOR_HEIGHT, HIDING_SPOTS, KEY_ITEM, PLAYER_SPAWNS, PROPS, STAIRS, WITCH_ROUTINE, WITCH_START } from "./Layout";
+import { CELL, EXIT_POINT, FLOOR_HEIGHT, HIDING_SPOTS, KEY_ITEM, PLAYER_SPAWNS, PROPS, STAIRS, WITCH_ROUTINE, WITCH_START } from "./Layout";
 
 const grid = buildGrid();
 const spawn = (i: number): Cell => ({ floor: 1, c: PLAYER_SPAWNS[i]![0], r: PLAYER_SPAWNS[i]![1] });
@@ -156,14 +156,5 @@ describe("TEST-020 mansão: coerência do layout", () => {
       const c = cellOf(p.floor, p.x, p.z);
       expect(grid.isWalkable(c.floor, c.c, c.r), p.id).toBe(true);
     }
-  });
-
-  it("a decoração fica em células caminháveis (ou no exterior do térreo)", () => {
-    const bad = DECOR.filter((d) => {
-      const c = cellOf(d.floor, d.x, d.z);
-      if (d.floor === 0 && c.r >= grid.rows[-grid.base]!) return false;
-      return !grid.isWalkable(c.floor, c.c, c.r);
-    }).map((d) => `${d.model}@${d.floor}:${d.x},${d.z}`);
-    expect(bad).toEqual([]);
   });
 });

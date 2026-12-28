@@ -38,6 +38,8 @@ export interface MansionShell {
   readonly doors: readonly DoorEntry[];
   readonly colliders: readonly Mesh[];
   readonly drawables: readonly Mesh[];
+  /** Esconde o miolo procedural quando os modelos dos cômodos estão carregados. */
+  hideInterior(): void;
 }
 
 const roomOf = (floor: number, ch: string): RoomInfo | undefined => ROOMS[floor - BASE_FLOOR]?.[ch];
@@ -266,7 +268,7 @@ export function buildMansionShell(scene: Scene, grid: MansionGrid, noiseFor: (op
       plane.position.set(cx, base + 1.65, cz);
       plane.rotation.y = w.orient === "x" ? Math.PI / 2 : 0;
       plane.computeWorldMatrix(true);
-      windows.add("window", windowMat, plane);
+      windows.add(face === 1 ? "window-out" : "window-in", windowMat, plane);
     }
   }
 
@@ -303,7 +305,11 @@ export function buildMansionShell(scene: Scene, grid: MansionGrid, noiseFor: (op
   windows.flush(root, false);
 
   const colliders = colliderBoxes.length > 0 ? mergeColliders(colliderBoxes, root) : [];
-  return { root, doors, colliders, drawables: [...visual.merged, ...windows.merged] };
+  const drawables = [...visual.merged, ...windows.merged];
+  const hideInterior = (): void => {
+    for (const mesh of drawables) if (/^mansion-(floor-|ceiling|window-in|wall-(?!ext))/.test(mesh.name)) mesh.isVisible = false;
+  };
+  return { root, doors, colliders, drawables, hideInterior };
 }
 
 function mergeColliders(boxes: Mesh[], parent: TransformNode): Mesh[] {

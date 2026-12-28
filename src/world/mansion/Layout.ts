@@ -1,3 +1,5 @@
+import { MANSION } from "./MansionData";
+
 export const CELL = 3;
 /** As coordenadas abaixo foram desenhadas para células de 2 m; WORLD_SCALE as leva ao tamanho real. */
 export const WORLD_SCALE = CELL / 2;
@@ -179,122 +181,20 @@ export interface HideSpec {
   readonly x: number;
   readonly z: number;
   readonly exit: readonly [number, number];
-  readonly rotY: number;
-  readonly model?: string;
-  readonly size: readonly [number, number, number];
+  readonly size?: readonly [number, number, number];
 }
 
-const RAW_HIDING_SPOTS: readonly HideSpec[] = [
-  { id: "armario-hospedes", kind: "armario", floor: 1, x: 1.2, z: 0.8, exit: [1.2, 2.2], rotY: 0, model: "cabinet_medium", size: [1.4, 2.2, 0.9] },
-  { id: "cama-principal", kind: "cama", floor: 1, x: 1.6, z: 11.2, exit: [3.6, 11.2], rotY: Math.PI / 2, model: "bed_double_A", size: [2.2, 1.0, 1.9] },
-  { id: "cortina-sala", kind: "cortina", floor: 0, x: 22.4, z: 3.2, exit: [20.6, 3.2], rotY: -Math.PI / 2, size: [0.4, 2.8, 1.6] },
-  { id: "bau-sotao", kind: "bau", floor: 2, x: 17.4, z: 6.0, exit: [15.6, 6.0], rotY: -Math.PI / 2, model: "cabinet_small", size: [0.9, 1.1, 0.9] },
-  { id: "atras-estante", kind: "atras-movel", floor: 1, x: 17.0, z: 0.9, exit: [17.0, 2.4], rotY: 0, model: "shelf_B_large_decorated", size: [2.4, 2.2, 0.9] },
-  { id: "armario-escritorio", kind: "armario", floor: 0, x: 0.9, z: 11.0, exit: [2.6, 11.0], rotY: Math.PI / 2, model: "cabinet_medium_decorated", size: [1.4, 2.2, 0.9] },
-  { id: "cama-bruxa", kind: "cama", floor: 2, x: 1.6, z: 11.2, exit: [3.6, 11.2], rotY: Math.PI / 2, model: "bed_single_B", size: [2.2, 1.0, 1.2] },
-  { id: "armario-costura", kind: "armario", floor: 1, x: 13.0, z: 11.0, exit: [13.0, 9.6], rotY: Math.PI, model: "cabinet_medium", size: [1.4, 2.2, 0.9] },
-];
+const HIDE_KINDS: Readonly<Record<string, HideKind>> = {
+  "armario-hospedes": "armario",
+  "cama-principal": "cama",
+  "bau-sotao": "bau",
+  "atras-estante": "atras-movel",
+  "armario-escritorio": "armario",
+  "cama-bruxa": "cama",
+  "armario-costura": "armario",
+};
 
-export interface Decor {
-  readonly model: string;
-  readonly pack: "furniture" | "halloween";
-  readonly floor: number;
-  readonly x: number;
-  readonly z: number;
-  readonly rotY?: number;
-  readonly scale?: number;
-  readonly lamp?: boolean;
-  readonly solid?: readonly [number, number];
-  readonly y?: number;
-}
-
-const D = (pack: Decor["pack"], model: string, floor: number, x: number, z: number, rotY = 0, extra: Partial<Decor> = {}): Decor => ({
-  pack,
-  model,
-  floor,
-  x,
-  z,
-  rotY,
-  ...extra,
-});
-const F = (model: string, floor: number, x: number, z: number, rotY = 0, extra: Partial<Decor> = {}): Decor => D("furniture", model, floor, x, z, rotY, extra);
-const H = (model: string, floor: number, x: number, z: number, rotY = 0, extra: Partial<Decor> = {}): Decor => D("halloween", model, floor, x, z, rotY, extra);
-
-const RAW_DECOR: readonly Decor[] = [
-  F("table_medium_long", 0, 12, 3, 0, { solid: [3.2, 1.2] }),
-  F("chair_A", 0, 10.6, 3, Math.PI / 2),
-  F("chair_A", 0, 13.4, 3, -Math.PI / 2),
-  H("candle_triple", 0, 12, 3, 0, { y: 0.85, lamp: true }),
-  F("shelf_A_big", 0, 9.4, 0.7, 0, { solid: [2, 0.7] }),
-  F("table_medium", 0, 3, 3, 0, { solid: [1.6, 1.2] }),
-  F("shelf_B_small_decorated", 0, 2.7, 4.2, Math.PI / 2, { solid: [0.7, 1.6] }),
-  H("candle", 0, 3, 3, 0, { y: 0.85, lamp: true }),
-  F("couch", 0, 21, 1.4, 0, { solid: [2.4, 1.0] }),
-  F("armchair", 0, 18.8, 5, Math.PI * 0.75),
-  F("table_low", 0, 21, 5, 0, { solid: [1.4, 0.9] }),
-  F("rug_rectangle_A", 0, 21, 4.4),
-  F("lamp_standing", 0, 23.2, 1.0, 0, { lamp: true }),
-  F("pictureframe_large_A", 0, 21, 0.2, 0, { y: 1.7 }),
-  F("pictureframe_medium", 0, 12, 0.2, 0, { y: 1.8 }),
-  F("table_medium", 0, 3.4, 12.4, 0, { solid: [1.6, 1.2] }),
-  F("chair_B", 0, 3.4, 13.6, Math.PI),
-  F("shelf_A_big", 0, 4.6, 10.4, Math.PI / 2, { solid: [0.7, 2] }),
-  H("pumpkin_orange_jackolantern", 0, 17, 10, 0, { lamp: true, y: 0 }),
-  H("pumpkin_orange", 0, 19, 12.4, 0),
-  H("pillar", 0, 8.2, 15.4),
-  H("pillar", 0, 13.8, 15.4),
-  H("lantern_standing", 0, 10.4, 16.4, 0, { lamp: true }),
-  F("pictureframe_large_B", 0, 11, 10.2, 0, { y: 1.7 }),
-  F("rug_oval_A", 0, 11, 14),
-  F("table_small", 0, 21.4, 14.4, 0, { solid: [1, 1] }),
-  H("skull_candle", 0, 21.4, 14.4, 0, { y: 0.7, lamp: true }),
-  H("pumpkin_orange", 0, 11, 24, 0),
-  H("pumpkin_yellow_small", 0, 8.4, 20.5, 0),
-  H("lantern_standing", 0, 7.2, 20.5, 0, { lamp: true }),
-  H("pumpkin_orange_jackolantern", 0, 14.6, 20.5, 0, { lamp: true }),
-  F("bed_single_A", 1, 1.4, 4.4, Math.PI / 2, { solid: [1.2, 2.2] }),
-  F("table_small", 1, 5, 0.8, 0, { solid: [1, 1] }),
-  H("candle", 1, 5, 0.8, 0, { y: 0.78, lamp: true }),
-  F("shelf_B_large_decorated", 1, 12, 0.9, 0, { solid: [2.4, 0.9] }),
-  F("shelf_A_big", 1, 14.2, 0.9, 0, { solid: [2, 0.7] }),
-  F("shelf_B_small_decorated", 1, 21.6, 3.2, -Math.PI / 2, { solid: [0.7, 1.6] }),
-  F("table_medium", 1, 14, 5, 0, { solid: [1.6, 1.2] }),
-  F("book_set", 1, 14, 5, 0, { y: 0.8 }),
-  F("chair_A", 1, 14, 6.3, Math.PI),
-  F("armchair", 1, 20, 6, Math.PI * 1.25),
-  F("lamp_standing", 1, 22.6, 6.8, 0, { lamp: true }),
-  F("pictureframe_large_A", 1, 14, 0.2, 0, { y: 1.8 }),
-  F("rug_rectangle_A", 1, 12, 8.8, 0),
-  F("cabinet_small", 1, 1.0, 14.2, Math.PI / 2, { solid: [1, 1] }),
-  F("pictureframe_large_B", 1, 6, 10.2, 0, { y: 1.8 }),
-  F("lamp_table", 1, 1, 12.4, 0, { lamp: true, y: 0.85 }),
-  F("rug_oval_A", 1, 5.4, 12.8),
-  F("table_medium", 1, 15.2, 12.4, 0, { solid: [1.6, 1.2] }),
-  F("chair_stool", 1, 15.2, 13.4, Math.PI),
-  F("couch", 1, 21, 11.4, Math.PI, { solid: [2.4, 1] }),
-  F("table_small", 1, 17.4, 10.6, 0, { solid: [1, 1] }),
-  H("candle_triple", 1, 17.4, 10.6, 0, { y: 0.78, lamp: true }),
-  F("table_medium_long", 2, 10, 6, 0, { solid: [3.2, 1.2] }),
-  H("candle_triple", 2, 10, 6, 0, { y: 0.85, lamp: true }),
-  H("skull", 2, 11, 6, 0, { y: 0.85 }),
-  H("bone_A", 2, 9, 6, 0, { y: 0.85 }),
-  F("shelf_A_big", 2, 0.9, 4.6, 0, { solid: [2, 0.7] }),
-  F("shelf_B_small_decorated", 2, 5.4, 4.6, 0, { solid: [1.4, 0.6] }),
-  F("table_small", 2, 3.6, 5.8, 0, { solid: [1, 1] }),
-  H("candle", 2, 3.6, 5.8, 0, { y: 0.78, lamp: true }),
-  H("coffin", 2, 14.4, 6.8, Math.PI / 2, { solid: [1, 2.4] }),
-  H("shrine_candles", 2, 21, 5.6, 0, { lamp: true, solid: [1.2, 1.2] }),
-  F("shelf_B_large_decorated", 2, 20, 4.6, 0, { solid: [2.4, 0.9] }),
-  H("ribcage", 2, 16.4, 4.6, 0, { y: 0 }),
-  F("armchair", 2, 4.6, 6, Math.PI / 2),
-  F("rug_oval_A", 2, 5, 12),
-  F("bed_single_A", 2, 4.2, 12.6, 0, { solid: [1.2, 2.2] }),
-  H("plaque_candles", 2, 8, 10.4, 0, { y: 1.2, lamp: true }),
-  F("table_medium", 2, 20, 11, 0, { solid: [1.6, 1.2] }),
-  H("candle_thin", 2, 20, 11, 0, { y: 0.8, lamp: true }),
-  F("book_set", 2, 20.6, 11, 0, { y: 0.8 }),
-  F("pictureframe_large_A", 2, 14, 10.2, 0, { y: 1.8 }),
-];
+const CURTAIN: HideSpec = { id: "cortina-sala", kind: "cortina", floor: 0, x: 33.6, z: 4.8, exit: [32.4, 4.8], size: [0.4, 2.8, 1.6] };
 
 export interface ItemSpec {
   readonly id: string;
@@ -304,24 +204,28 @@ export interface ItemSpec {
   readonly z: number;
 }
 
-const RAW_KEY_ITEM: ItemSpec = { id: "chave-mansao", kind: "chave", floor: 2, x: 2.2, z: 5.8 };
-
 export interface PropSpec {
   readonly id: string;
   readonly kind: "vaso" | "radio" | "quadro";
   readonly floor: number;
   readonly x: number;
   readonly z: number;
+  /** Altura do apoio acima do piso; no quadro, altura do centro. */
+  readonly y: number;
+  readonly rotY?: number;
+  readonly stand?: boolean;
 }
 
-const RAW_PROPS: readonly PropSpec[] = [
-  { id: "vaso-hall", kind: "vaso", floor: 0, x: 15.6, z: 10.6 },
-  { id: "vaso-jantar", kind: "vaso", floor: 0, x: 8.8, z: 6.8 },
-  { id: "vaso-corredor1", kind: "vaso", floor: 1, x: 10.4, z: 8.8 },
-  { id: "radio-sala", kind: "radio", floor: 0, x: 22.6, z: 6.8 },
-  { id: "radio-costura", kind: "radio", floor: 1, x: 23, z: 11.6 },
-  { id: "quadro-jantar", kind: "quadro", floor: 0, x: 8.6, z: 0.4 },
-  { id: "quadro-biblioteca", kind: "quadro", floor: 1, x: 18, z: 0.4 },
+export const KEY_ITEM: ItemSpec = { id: "chave-mansao", kind: "chave", floor: 2, x: 3.3, z: 8.7 };
+
+export const PROPS: readonly PropSpec[] = [
+  { id: "vaso-hall", kind: "vaso", floor: 0, x: 26.47, z: 22.18, y: 0.8 },
+  { id: "vaso-jantar", kind: "vaso", floor: 0, x: 23, z: 6, y: 0.82 },
+  { id: "vaso-corredor1", kind: "vaso", floor: 1, x: 13.5, z: 12.45, y: 0.8, stand: true },
+  { id: "radio-sala", kind: "radio", floor: 0, x: 33, z: 6.6, y: 0.45 },
+  { id: "radio-costura", kind: "radio", floor: 1, x: 34.5, z: 17.4, y: 0.7, stand: true },
+  { id: "quadro-jantar", kind: "quadro", floor: 0, x: 15, z: 0.17, y: 1.7 },
+  { id: "quadro-biblioteca", kind: "quadro", floor: 1, x: 33, z: 11.83, y: 1.7, rotY: Math.PI },
 ];
 
 export interface RoutineStop {
@@ -360,9 +264,4 @@ export const PLAYER_SPAWNS: readonly (readonly [number, number])[] = [
 export const WITCH_START = { floor: 0, c: 1, r: 1 } as const;
 export const EXIT_POINT = { x: 11 * WORLD_SCALE, z: 20.6 * WORLD_SCALE } as const;
 export const MAIN_DOOR_ID = "porta-principal";
-
-const K = WORLD_SCALE;
-export const HIDING_SPOTS: readonly HideSpec[] = RAW_HIDING_SPOTS.map((h) => ({ ...h, x: h.x * K, z: h.z * K, exit: [h.exit[0] * K, h.exit[1] * K] as const }));
-export const DECOR: readonly Decor[] = RAW_DECOR.map((d) => ({ ...d, x: d.x * K, z: d.z * K }));
-export const KEY_ITEM: ItemSpec = { ...RAW_KEY_ITEM, x: RAW_KEY_ITEM.x * K, z: RAW_KEY_ITEM.z * K };
-export const PROPS: readonly PropSpec[] = RAW_PROPS.map((p) => ({ ...p, x: p.x * K, z: p.z * K }));
+export const HIDING_SPOTS: readonly HideSpec[] = [...MANSION.esconderijos.map((h) => ({ ...h, kind: HIDE_KINDS[h.id]! })), CURTAIN];

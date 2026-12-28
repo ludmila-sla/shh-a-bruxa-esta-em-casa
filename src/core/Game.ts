@@ -33,6 +33,7 @@ import { EXIT_POINT, FLOOR_HEIGHT, MAIN_DOOR_ID, PLAYER_SPAWNS } from "../world/
 import { Witch, WITCH_HEIGHT } from "../witch/Witch";
 import type { HideCell, Perception, WitchState } from "../witch/WitchBrain";
 import { buildWorld, type World } from "./World";
+import { loadInterior } from "../world/mansion/Interior";
 import { Config, type NoiseSource } from "./Config";
 import { GameState, isInGrace } from "./GameState";
 import { hardwareScalingLevel, isPortrait } from "./Render";
@@ -196,13 +197,17 @@ export class Game {
 
   async start(): Promise<void> {
     this.audio.attachUnlock(window);
+    const interior = loadInterior(this.scene).catch((error: unknown) => {
+      console.error("Falha ao carregar os cômodos da mansão", error);
+      return null;
+    });
     try {
       this.assets = await loadAssets(this.scene, (p) => this.screens.setLoading(p.loaded, p.total));
     } catch (error) {
       console.error("Falha ao carregar modelos 3D", error);
       this.assets = null;
     }
-    this.world = buildWorld(this.scene, this.assets);
+    this.world = buildWorld(this.scene, this.assets, await interior);
     this.remotes = new RemotePlayers(this.scene, this.assets);
     this.buildActors();
     this.rememberProps();
@@ -1053,7 +1058,7 @@ export class Game {
         activeMeshes: this.scene.getActiveMeshes().length,
         lights: this.scene.lights.filter((l) => l.isEnabled()).length,
         player: { x: this.player.mesh.position.x, y: this.player.feetY, z: this.player.mesh.position.z },
-        missingModels: this.world.furnishing.missingModels,
+        missingModels: this.world.missingModels,
       }),
     };
     (window as unknown as { __shhh?: typeof api }).__shhh = api;

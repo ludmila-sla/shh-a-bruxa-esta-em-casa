@@ -4,10 +4,10 @@ Coordenadas do jogo: x = X, y = Z, z = 24 - Y. O .glb sai em (X, Z, -Y); o jogo 
 """
 import json, pathlib
 import bpy
-from mathutils import Vector
 
 RAIZ = pathlib.Path(__file__).parent
 LADO_TEXTURA = 512
+CORTE_TETO = 3.1
 ALTURA_MIN, ALTURA_MAX, FOLGA = 0.4, 1.2, 0.15
 
 
@@ -21,7 +21,11 @@ def caixas(movel, chao, dg):
     for o in movel.children_recursive:
         if o.type not in ("MESH", "CURVE"):
             continue
-        pts = [o.matrix_world @ Vector(c) for c in o.evaluated_get(dg).bound_box]
+        ev = o.evaluated_get(dg)
+        pts = [o.matrix_world @ v.co for v in ev.to_mesh().vertices]
+        ev.to_mesh_clear()
+        if not pts:
+            continue
         xs, ys, zs = zip(*pts)
         if min(zs) - chao < ALTURA_MAX and max(zs) - chao > ALTURA_MIN:
             res.append([min(xs), min(ys), max(xs), max(ys), max(zs) - chao])
@@ -40,8 +44,19 @@ def caixas(movel, chao, dg):
     return res
 
 
-def juntar(objs, andar, dg):
-    """Uma malha por material, para poucas chamadas de desenho no jogo."""
+def de_escada(o):
+    while o:
+        if o.get("tipo") == "escada":
+            return True
+        o = o.parent
+    return False
+
+
+def juntar(objs, andar, chao, dg):
+    """Uma malha por material, para poucas chamadas de desenho no jogo.
+
+    As faces voltadas para cima na altura do teto saem: a câmera enxerga o cômodo por cima.
+    """
     grupos = {}
     for o in objs:
         if o.type not in ("MESH", "CURVE"):
@@ -54,13 +69,16 @@ def juntar(objs, andar, dg):
             pontos = [mw @ v.co for v in me.vertices]
             g["v"].extend(pontos)
             uv = me.uv_layers.active.uv if me.uv_layers else None
+            escada = de_escada(o)
             for p in me.polygons:
+                n = mw.to_3x3() @ p.normal
+                if not escada and n.normalized().z > 0.5 and min(pontos[i].z for i in p.vertices) > chao + CORTE_TETO:
+                    continue
                 g["f"].append([base + i for i in p.vertices])
                 g["s"].append(p.use_smooth)
                 if uv:
                     g["uv"].extend(uv[i].vector[:] for i in p.loop_indices)
                 else:
-                    n = mw.to_3x3() @ p.normal
                     eixo = max(range(3), key=lambda i: abs(n[i]))
                     for i in p.vertices:
                         c = pontos[i]
@@ -102,7 +120,7 @@ def textura(tex, sufixo, destino):
     bpy.data.images.remove(img)
 
 
-def exportar(destino, por_andar, salas, prefixo):
+def exportar(destino, por_andar, salas, prefixo, arquivo_dados=None):
     (destino / "tex").mkdir(parents=True, exist_ok=True)
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
@@ -115,7 +133,7 @@ def exportar(destino, por_andar, salas, prefixo):
                         for x0, y0, x1, y1, topo in caixas(e, chao, dg)]
     for f, objs in por_andar.items():
         andar = prefixo[f]
-        juntos = juntar(objs, andar, bpy.context.evaluated_depsgraph_get())
+        juntos = juntar(objs, andar, f * 3.4, bpy.context.evaluated_depsgraph_get())
         for o in juntos:
             mat = o.data.materials[0]
             dados["materiais"][mat.name] = descrever(mat)
@@ -140,5 +158,5 @@ def exportar(destino, por_andar, salas, prefixo):
     for tex in sorted({d["tex"] for d in dados["materiais"].values() if "tex" in d}):
         for sufixo in ("cor", "normal"):
             textura(tex, sufixo, destino / "tex")
-    (destino / "mansao.json").write_text(json.dumps(dados, separators=(",", ":")))
+    (arquivo_dados or destino / "mansao.json").write_text(json.dumps(dados, separators=(",", ":")))
     print("GLB total KB", sum(p.stat().st_size for p in destino.rglob("*") if p.is_file()) // 1024, flush=True)

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { DECOR, HIDING_SPOTS, PROPS } from "../world/mansion/Layout";
+import { MANSION } from "../world/mansion/MansionData";
 import { CHARACTER_FILES, PACK_FILES } from "./AssetLoader";
 
 const root = process.cwd();
@@ -12,13 +12,6 @@ function files(dir: string): string[] {
     const path = join(dir, name);
     return statSync(path).isDirectory() ? files(path) : [path];
   });
-}
-
-function glbNodeNames(file: string): Set<string> {
-  const buffer = readFileSync(file);
-  const jsonLength = buffer.readUInt32LE(12);
-  const json = JSON.parse(buffer.subarray(20, 20 + jsonLength).toString("utf8")) as { nodes?: { name?: string }[] };
-  return new Set((json.nodes ?? []).map((node) => node.name ?? ""));
 }
 
 describe("assets", () => {
@@ -38,17 +31,15 @@ describe("assets", () => {
     }
   });
 
-  it("todo modelo usado no Layout existe nos pacotes GLB", () => {
-    const names = new Set<string>();
-    for (const pack of PACK_FILES) {
-      for (const name of glbNodeNames(join(assetsDir, "models", `${pack}.glb`))) names.add(name);
+  it("os cômodos da mansão têm todos os modelos, texturas e materiais", () => {
+    const folder = join(assetsDir, "mansao");
+    for (const [name, floor] of Object.entries(MANSION.andares)) {
+      expect(statSync(join(folder, `${name}.glb`)).size, `${name} ${floor.floor}`).toBeGreaterThan(0);
     }
-    const used = [...DECOR, ...HIDING_SPOTS, ...PROPS]
-      .map((spec) => (spec as { model?: string }).model)
-      .filter((model): model is string => typeof model === "string");
-    used.push("pictureframe_small_A");
-    expect(used.length).toBeGreaterThan(0);
-    const missing = [...new Set(used)].filter((model) => !names.has(model));
-    expect(missing).toEqual([]);
+    for (const material of Object.values(MANSION.materiais)) {
+      if (!material.tex) continue;
+      expect(statSync(join(folder, "tex", `${material.tex}_cor.webp`)).size).toBeGreaterThan(0);
+      expect(statSync(join(folder, "tex", `${material.tex}_normal.webp`)).size).toBeGreaterThan(0);
+    }
   });
 });

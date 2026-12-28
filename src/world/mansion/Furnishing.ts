@@ -5,15 +5,11 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import "@babylonjs/core/Meshes/instancedMesh";
-import type { PropLibrary } from "../../assets/PropLibrary";
 import { HidingSpot } from "../HidingSpot";
-import { FLOOR_HEIGHT, DECOR, HIDING_SPOTS, KEY_ITEM, PROPS, type Decor, type HideSpec, type PropSpec } from "./Layout";
+import { FLOOR_HEIGHT, HIDING_SPOTS, KEY_ITEM, PROPS, type HideSpec, type PropSpec } from "./Layout";
+import { MANSION, furnitureCollider } from "./MansionData";
 
-/** Os modelos vêm grandes demais para células de 2 m: reduz para sobrar espaço de circulação. */
-export const PROP_SCALE = 0.9;
-/** As caixas de colisão foram medidas para móveis a 75%; acompanham a escala atual. */
-const SOLID_SCALE = PROP_SCALE / 0.75;
-const TALL = /shelf|cabinet|pillar|coffin|bed_double/;
+const MAX_LAMP_HEIGHT = 2;
 
 export interface LampPoint {
   readonly floor: number;
@@ -47,7 +43,6 @@ export interface Furnishing {
   readonly props: readonly PropEntry[];
   readonly key: KeyItem;
   readonly colliders: readonly Mesh[];
-  readonly missingModels: readonly string[];
 }
 
 const flat = (scene: Scene, name: string, hex: string, emissive?: string): StandardMaterial => {
@@ -58,65 +53,40 @@ const flat = (scene: Scene, name: string, hex: string, emissive?: string): Stand
   return m;
 };
 
-export function furnishMansion(scene: Scene, props: PropLibrary | null): Furnishing {
+export function furnishMansion(scene: Scene): Furnishing {
   const root = new TransformNode("furnishing", scene);
   const colliderBoxes: Mesh[] = [];
   const lamps: LampPoint[] = [];
 
-  const flame = MeshBuilder.CreateSphere("flame-master", { diameter: 0.1, segments: 4 }, scene);
-  flame.material = flat(scene, "flame", "#ffb347", "#ffb347");
-  flame.isVisible = false;
-  flame.isPickable = false;
-
   const solid = (floor: number, x: number, z: number, w: number, d: number, h: number, opaque: boolean): void => {
-    const box = MeshBuilder.CreateBox("solid", { width: w * SOLID_SCALE, height: h, depth: d * SOLID_SCALE }, scene);
+    const box = MeshBuilder.CreateBox("solid", { width: w, height: h, depth: d }, scene);
     box.position.set(x, floor * FLOOR_HEIGHT + h / 2, z);
     box.computeWorldMatrix(true);
     box.metadata = { opaque };
     colliderBoxes.push(box);
   };
 
-  const place = (model: string, floor: number, x: number, y: number, z: number, rotY: number, lamp: boolean): void => {
-    const instance = props?.spawn(model, `prop-${model}`);
-    if (!instance) return;
-    instance.root.parent = root;
-    // Itens sobre móveis (y baixo) acompanham a escala; quadros na parede mantêm a altura.
-    const lift = y < 1.2 ? y * PROP_SCALE : y;
-    instance.root.scaling.setAll(PROP_SCALE);
-    instance.root.position.set(x, floor * FLOOR_HEIGHT + lift, z);
-    instance.root.rotation.y = rotY;
-    if (lamp) {
-      instance.root.computeWorldMatrix(true);
-      const bounds = instance.root.getHierarchyBoundingVectors(true);
-      const top = bounds.max.y;
-      lamps.push({ floor, x, y: top - 0.05, z });
-      const f = flame.createInstance("flame");
-      f.parent = root;
-      f.position.set(x, top - 0.1, z);
-      f.isPickable = false;
+  for (const { floor, colisores, luzes } of Object.values(MANSION.andares)) {
+    for (const [x0, z0, x1, z1, top] of colisores) {
+      const { height, opaque } = furnitureCollider(top);
+      solid(floor, (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, height, opaque);
     }
-  };
-
-  const decor = (d: Decor): void => {
-    place(d.model, d.floor, d.x, d.y ?? 0, d.z, d.rotY ?? 0, d.lamp ?? false);
-    if (d.solid) solid(d.floor, d.x, d.z, d.solid[0], d.solid[1], TALL.test(d.model) ? 2.2 : 0.9, TALL.test(d.model));
-  };
-  for (const d of DECOR) decor(d);
+    for (const { x, y, z } of luzes) lamps.push({ floor, x, y: Math.min(y, floor * FLOOR_HEIGHT + MAX_LAMP_HEIGHT), z });
+  }
 
   const hides: HideEntry[] = [];
   const curtainMaterial = flat(scene, "curtain", "#5a1020");
   for (const spec of HIDING_SPOTS) {
-    if (spec.model) place(spec.model, spec.floor, spec.x, 0, spec.z, spec.rotY, false);
-    else {
-      const curtain = MeshBuilder.CreateBox("curtain", { width: spec.size[0], height: spec.size[1], depth: spec.size[2] }, scene);
+    const y = spec.floor * FLOOR_HEIGHT;
+    if (spec.size) {
+      const [width, height, depth] = spec.size;
+      const curtain = MeshBuilder.CreateBox("curtain", { width, height, depth }, scene);
       curtain.parent = root;
-      curtain.position.set(spec.x, spec.floor * FLOOR_HEIGHT + spec.size[1] / 2, spec.z);
+      curtain.position.set(spec.x, y + height / 2, spec.z);
       curtain.material = curtainMaterial;
       curtain.isPickable = false;
+      solid(spec.floor, spec.x, spec.z, width, depth, height, true);
     }
-    const sideways = Math.abs(Math.sin(spec.rotY)) > 0.5;
-    solid(spec.floor, spec.x, spec.z, sideways ? spec.size[2] : spec.size[0], sideways ? spec.size[0] : spec.size[2], spec.size[1], true);
-    const y = spec.floor * FLOOR_HEIGHT;
     hides.push({
       spec,
       floor: spec.floor,
@@ -127,10 +97,26 @@ export function furnishMansion(scene: Scene, props: PropLibrary | null): Furnish
   const propEntries: PropEntry[] = [];
   const ceramic = flat(scene, "ceramic", "#7a4d8c");
   const radioMat = flat(scene, "radio", "#6b4423");
+  const standMat = flat(scene, "stand", "#2e1d18");
+  const frameMat = flat(scene, "frame", "#8a6a2a");
+  const canvasMat = flat(scene, "canvas", "#2a1c26");
+  const block = (name: string, width: number, height: number, depth: number, material: StandardMaterial, parent: TransformNode): Mesh => {
+    const mesh = MeshBuilder.CreateBox(name, { width, height, depth }, scene);
+    mesh.parent = parent;
+    mesh.material = material;
+    mesh.isPickable = false;
+    return mesh;
+  };
   for (const spec of PROPS) {
     const node = new TransformNode(`prop-${spec.id}`, scene);
     node.parent = root;
-    const base = spec.floor * FLOOR_HEIGHT;
+    node.rotation.y = spec.rotY ?? 0;
+    const top = spec.floor * FLOOR_HEIGHT + spec.y;
+    if (spec.stand) {
+      const stand = block("stand", 0.44, spec.y, 0.32, standMat, root);
+      stand.position.set(spec.x, top - spec.y / 2, spec.z);
+      solid(spec.floor, spec.x, spec.z, 0.44, 0.32, spec.y, false);
+    }
     if (spec.kind === "vaso") {
       const body = MeshBuilder.CreateSphere("vase", { diameter: 0.34, segments: 8 }, scene);
       body.scaling.y = 1.3;
@@ -138,18 +124,14 @@ export function furnishMansion(scene: Scene, props: PropLibrary | null): Furnish
       body.position.y = 0.3;
       body.material = ceramic;
       body.isPickable = false;
-      node.position.set(spec.x, base + 0.6, spec.z);
+      node.position.set(spec.x, top - 0.08, spec.z);
     } else if (spec.kind === "radio") {
-      const body = MeshBuilder.CreateBox("radio", { width: 0.4, height: 0.26, depth: 0.16 }, scene);
-      body.parent = node;
-      body.position.y = 0.13;
-      body.material = radioMat;
-      body.isPickable = false;
-      node.position.set(spec.x, base + 0.8, spec.z);
+      block("radio", 0.4, 0.26, 0.16, radioMat, node).position.y = 0.13;
+      node.position.set(spec.x, top, spec.z);
     } else {
-      const instance = props?.spawn("pictureframe_small_A", `prop-${spec.id}-model`);
-      if (instance) instance.root.parent = node;
-      node.position.set(spec.x, base + 1.7, spec.z);
+      block("frame", 0.7, 0.9, 0.05, frameMat, node);
+      block("canvas", 0.56, 0.76, 0.02, canvasMat, node).position.z = 0.025;
+      node.position.set(spec.x, top, spec.z);
     }
     propEntries.push({ spec, node, home: { x: node.position.x, y: node.position.y, z: node.position.z } });
   }
@@ -176,7 +158,6 @@ export function furnishMansion(scene: Scene, props: PropLibrary | null): Furnish
     props: propEntries,
     key: { node: keyNode, floor: KEY_ITEM.floor, x: KEY_ITEM.x, z: KEY_ITEM.z },
     colliders,
-    missingModels: props ? [...props.missing] : [],
   };
 }
 

@@ -1,6 +1,6 @@
 """Mansão completa por dentro: porão, térreo, 1º andar e sótão.
 
-Uso: blender -b --factory-startup -P comodos.py -- casa [amostras] [largura] [--render id,id|todos] [--glb] [--jogo destino]
+Uso: blender -b --factory-startup -P comodos.py -- casa [amostras] [largura] [--render id,id|todos] [--glb] [--jogo destino] [--dados arquivo.json]
 A planta, as portas e as escadas são lidas de src/world/mansion/Layout.ts; o porão só existe aqui.
 """
 import math, pathlib, random, re, sys
@@ -446,7 +446,8 @@ class Sala:
         if not p:
             return print("SEM ESPAÇO", ident)
         dx, dy = {"n": (0, -1), "s": (0, 1), "o": (1, 0), "l": (-1, 0)}[lado_]
-        self.esconderijos.append((ident, p, (p[0] + dx * (d / 2 + 0.6), p[1] + dy * (d / 2 + 0.6))))
+        recuo = max(0, d / 2 - 0.8)
+        self.esconderijos.append((ident, (p[0] + dx * recuo, p[1] + dy * recuo), (p[0] + dx * (d / 2 + 0.6), p[1] + dy * (d / 2 + 0.6))))
 
     def lustre(self, x, y, energia=160):
         def fn():
@@ -544,11 +545,16 @@ def mobiliar(s):
                     cone(0, -0.18, 1.95, 0.08, 0.003, 0.3, FOGO, 8)
                 em(x, y, tocha, g)
                 s.luz(x, y + (0.4 if g else -0.4), 2.2, 35, (1, 0.45, 0.12))
-        em(x0 + 1.2, cy, lambda: (barril(0, -0.6), caixote(0.6, 0, 0.7)))
+        em(x0 + 10, y0 + 0.65, lambda: (barril(-0.5, 0), caixote(0.6, 0.45, 0)))
     elif nome == "adega":
-        for lado_ in "no":
-            for i in range(3):
-                P(lado_, (i + 0.5) / 3, 1.8, 0.8, lambda: (barril(-0.45, 0), barril(0.45, 0), barril(0, 0, 0.9)))
+        def pilha():
+            barril(-0.45, 0)
+            barril(0.45, 0)
+            barril(0, 0, 0.9)
+        for lado_, total in (("n", 3), ("o", 2)):
+            for i in range(total):
+                P(lado_, (i + 0.5) / 3, 1.8, 0.8, pilha)
+        em(1.62, y1 - 0.56, pilha)
         em(cx, cy, lambda: (mesa(1.5, 0.9), potes(0.9, 0.8, 0.1, [VERDE]), castical(0.55, -0.2, 0.8)))
         s.lanterna(cx, cy)
     elif nome == "caldeira":
@@ -595,7 +601,7 @@ def mobiliar(s):
             for z in (0.1, 1.2, 2.7):
                 bx((x0_ + x1_) / 2, 0, z, x1_ - x0_, 0.07, 0.07, m.FERRO)
         yg = y1 - 3.7
-        em(0, yg, lambda: (grade(x0, x0 + w / 3), grade(x0 + w / 3 + 1.3, x1)))
+        em(0, yg, lambda: [grade(x0 + k * w / 3 + 1.3, x0 + (k + 1) * w / 3) for k in range(3)])
         for x in (x0 + w / 3, x0 + 2 * w / 3):
             em(x, yg, lambda: [cil(0, i * 0.18, 0, 0.022, PE, m.FERRO, n=8) for i in range(21)])
         for i in range(3):
@@ -659,8 +665,14 @@ def mobiliar(s):
         p = P("n", 0.3, 2.9, 1.0, fogao)
         if p:
             s.luz(p[0], p[1] - 1.0, 1.6, 60)
-        for t in (0.3, 0.75):
-            P("o", t, 2.0, 0.7, lambda: (bx(0, 0, 0, 1.9, 0.65, 0.85, m.MADEIRA), bx(0, 0, 0.85, 2.0, 0.72, 0.07, m.MARMORE), potes(1.6, 0.92, 0, [LOUCA, COBRE]), bx(0, 0.2, 1.7, 1.9, 0.3, 0.05, m.MADEIRA), potes(1.8, 1.75, 0.2, [LOUCA, COBRE, VERDE])))
+        def balcao():
+            bx(0, 0, 0, 1.9, 0.65, 0.85, m.MADEIRA)
+            bx(0, 0, 0.85, 2.0, 0.72, 0.07, m.MARMORE)
+            potes(1.6, 0.92, 0, [LOUCA, COBRE])
+            bx(0, 0.2, 1.7, 1.9, 0.3, 0.05, m.MADEIRA)
+            potes(1.8, 1.75, 0.2, [LOUCA, COBRE, VERDE])
+        P("o", 0.3, 2.0, 0.7, balcao)
+        em(1.62, y1 - 0.51, balcao)
         def bancada():
             mesa(2.6, 1.2)
             for i in range(6):
@@ -975,4 +987,5 @@ if "--glb" in m.args:
 
 if "--jogo" in m.args:
     import exportar_jogo
-    exportar_jogo.exportar(pathlib.Path(m.args[m.args.index("--jogo") + 1]), por_andar, salas, PREFIXO)
+    dados = pathlib.Path(m.args[m.args.index("--dados") + 1]) if "--dados" in m.args else None
+    exportar_jogo.exportar(pathlib.Path(m.args[m.args.index("--jogo") + 1]), por_andar, salas, PREFIXO, dados)
