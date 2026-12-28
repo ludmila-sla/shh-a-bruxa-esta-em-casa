@@ -8,6 +8,7 @@ import bpy
 RAIZ = pathlib.Path(__file__).parent
 LADO_TEXTURA = 512
 CORTE_TETO = 3.1
+CORTE_FUNDO = 1.5
 ALTURA_MIN, ALTURA_MAX, FOLGA = 0.4, 1.2, 0.15
 
 
@@ -55,7 +56,8 @@ def de_escada(o):
 def juntar(objs, andar, chao, dg):
     """Uma malha por material, para poucas chamadas de desenho no jogo.
 
-    As faces voltadas para cima na altura do teto saem: a câmera enxerga o cômodo por cima.
+    Como a câmera enxerga o cômodo por cima, saem as faces voltadas para cima na altura do teto
+    e as voltadas para baixo perto do chão.
     """
     grupos = {}
     for o in objs:
@@ -73,6 +75,8 @@ def juntar(objs, andar, chao, dg):
             for p in me.polygons:
                 n = mw.to_3x3() @ p.normal
                 if not escada and n.normalized().z > 0.5 and min(pontos[i].z for i in p.vertices) > chao + CORTE_TETO:
+                    continue
+                if not escada and n.normalized().z < -0.9 and max(pontos[i].z for i in p.vertices) < chao + CORTE_FUNDO:
                     continue
                 g["f"].append([base + i for i in p.vertices])
                 g["s"].append(p.use_smooth)

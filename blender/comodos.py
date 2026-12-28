@@ -4,6 +4,7 @@ Uso: blender -b --factory-startup -P comodos.py -- casa [amostras] [largura] [--
 A planta, as portas e as escadas são lidas de src/world/mansion/Layout.ts; o porão só existe aqui.
 """
 import math, pathlib, random, re, sys
+import bmesh
 import bpy
 from mathutils import Vector
 
@@ -72,7 +73,7 @@ def cil(x, y, z, r, h, mat, r1=None, n=20):
 
 
 def esfera(x, y, z, r, mat, sx=1, sy=1, sz=1, n=12):
-    n = min(n, 3 if sz < 0.3 else 8 if r > 0.15 else 4) if m.BAIXO else n
+    n = min(n, 3 if sz < 0.3 else 6 if r > 0.15 else 4) if m.BAIXO else n
     v, f = [], []
     for j in range(n + 1):
         t = math.pi * j / n
@@ -81,7 +82,8 @@ def esfera(x, y, z, r, mat, sx=1, sy=1, sz=1, n=12):
             v.append((x + r * sx * math.sin(t) * math.cos(a), y + r * sy * math.sin(t) * math.sin(a), z - r * sz * math.cos(t)))
     for j in range(n):
         for i in range(n):
-            f.append((j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i))
+            quad = (j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i)
+            f.append((quad[0], quad[2], quad[3]) if j == 0 else quad[:3] if j == n - 1 else quad)
     return objeto("esfera", v, f, mat, 1.0, suave=True)
 
 
@@ -134,6 +136,15 @@ def sofa(w, mat, x=0, y=0):
     tubo([(x - w / 2 + w * i / 20, y + 0.32, 1.1 + 0.18 * math.sin(math.pi * i / 20)) for i in range(21)], 0.05, m.MADEIRA)
 
 
+def abrir(o):
+    """Tira o fundo e as costas, que a estante esconde."""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < -0.9 or f.normal.y > 0.9], context="FACES_ONLY")
+    bm.to_mesh(o.data)
+    bm.free()
+
+
 def livros(w, z, y):
     x = -w / 2
     while x < w / 2 - 0.08:
@@ -141,7 +152,9 @@ def livros(w, z, y):
         if random.random() < 0.07:
             x += 0.12
             continue
-        bx(x + t / 2, y, z, t, 0.22, h, random.choice(LOMBADAS))
+        livro = bx(x + t / 2, y, z, t, 0.22, h, random.choice(LOMBADAS))
+        if m.BAIXO:
+            abrir(livro)
         x += t + 0.004
 
 

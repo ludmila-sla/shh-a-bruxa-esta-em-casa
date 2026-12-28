@@ -1057,6 +1057,10 @@ export class Game {
         meshes: this.scene.meshes.length,
         activeMeshes: this.scene.getActiveMeshes().length,
         lights: this.scene.lights.filter((l) => l.isEnabled()).length,
+        triangles: Math.round(this.scene.getActiveIndices() / 3),
+        visibleTriangles: Math.round(
+          this.scene.getActiveMeshes().data.slice(0, this.scene.getActiveMeshes().length).reduce((n, m) => n + m.getTotalIndices() / 3, 0),
+        ),
         player: { x: this.player.mesh.position.x, y: this.player.feetY, z: this.player.mesh.position.z },
         missingModels: this.world.missingModels,
       }),

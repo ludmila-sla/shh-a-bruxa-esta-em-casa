@@ -50,6 +50,7 @@ STATUES = {
     "sombra": {
         "src": "sombra/um-homem-caucasiano-usando-uma-roupa-par.glb",
         "arm_out": 8,
+        "voxel": 250,
         "weapon_hand": "Left",
         "grip": (0.25, -0.18, 1.05),
         "flip": None,
@@ -131,6 +132,17 @@ def detach(obj):
     obj.data.transform(matrix)
 
 
+def decimate(mesh, tris):
+    """Reduz a malha até cerca de tris triângulos."""
+    mesh.data.calc_loop_triangles()
+    count = len(mesh.data.loop_triangles)
+    if count > tris:
+        activate(mesh)
+        modifier = mesh.modifiers.new("decimate", "DECIMATE")
+        modifier.ratio = tris / count
+        bpy.ops.object.modifier_apply(modifier=modifier.name)
+
+
 def cleanup(mesh, tris):
     """Remove morph targets e o interior da boca, solda vértices e reduz triângulos."""
     activate(mesh)
@@ -147,21 +159,16 @@ def cleanup(mesh, tris):
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
     bm.to_mesh(mesh.data)
     bm.free()
-    mesh.data.calc_loop_triangles()
-    count = len(mesh.data.loop_triangles)
-    if count > tris:
-        modifier = mesh.modifiers.new("decimate", "DECIMATE")
-        modifier.ratio = tris / count
-        bpy.ops.object.modifier_apply(modifier=modifier.name)
+    decimate(mesh, tris)
 
 
-def rebuild(mesh, tris, size=1024):
+def rebuild(mesh, tris, size=1024, detail=125):
     """Refaz uma malha quebrada em voxels, reduz os triângulos e assa a textura original nela."""
     low = mesh.copy()
     low.data = mesh.data.copy()
     bpy.context.scene.collection.objects.link(low)
     activate(low)
-    low.data.remesh_voxel_size = max(mesh.dimensions) / 125
+    low.data.remesh_voxel_size = max(mesh.dimensions) / detail
     bpy.ops.object.voxel_remesh()
     low.data.calc_loop_triangles()
     modifier = low.modifiers.new("decimate", "DECIMATE")
@@ -610,7 +617,10 @@ def build_statue(name, config):
     mesh.data.transform(
         Matrix.Scale(2.0 / (high.z - low.z), 4) @ Matrix.Translation((-(low.x + high.x) / 2, -(low.y + high.y) / 2, -low.z))
     )
-    cleanup(mesh, TRIS)
+    if "voxel" in config:
+        mesh = rebuild(mesh, TRIS, detail=config["voxel"])
+    else:
+        cleanup(mesh, TRIS)
 
     build_skeleton(arm, config)
     down = Vector((0, 0, -1))

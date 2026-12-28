@@ -117,7 +117,9 @@ def caixa(x0, y0, z0, x1, y1, z1, mat, uv=1.6):
 
 def cone(x, y, z, r0, r1, h, mat, lados=8, uv=1.6, giro=None):
     suave = lados > 12
-    lados = min(lados, 8) if BAIXO else lados
+    if BAIXO:
+        grosso = max(r0, r1)
+        lados = min(lados, 4 if grosso < 0.05 else 6 if grosso < 0.2 else 8)
     giro = math.pi / lados if giro is None else giro
     ang = [giro + i * math.tau / lados for i in range(lados)]
     v = [(x + r0 * math.cos(a), y + r0 * math.sin(a), z) for a in ang]
@@ -143,7 +145,7 @@ def tubo(pontos, raio, mat, fechado=False):
 
 def ogiva(w, mola, n=10):
     """Contorno (u, v) de arco ogival: ombreiras até `mola`, depois dois arcos de raio w."""
-    n = min(n, 5) if BAIXO else n
+    n = min(n, 4) if BAIXO else n
     h = w * math.sqrt(3) / 2
     pts = [(-w / 2, 0), (-w / 2, mola)]
     for i in range(1, n + 1):
