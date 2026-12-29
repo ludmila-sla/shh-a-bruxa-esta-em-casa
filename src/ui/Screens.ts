@@ -41,7 +41,10 @@ export class Screens {
   private readonly select: HTMLElement;
   private playButtons: HTMLButtonElement[] = [];
   private selectCards: HTMLButtonElement[] = [];
+  private backButton: HTMLButtonElement | null = null;
+  private padTarget: HTMLElement | null = null;
   private selectThumbs: HTMLElement[] = [];
+  private confirmButton: HTMLButtonElement | null = null;
   private readonly end: HTMLElement;
   private readonly endTitle: HTMLElement;
   private readonly endHint: HTMLElement;
@@ -65,7 +68,7 @@ export class Screens {
     track.append(this.loadingBar);
     this.loading.append(track);
 
-    this.menu = el(doc, "div", OVERLAY + backdrop);
+    this.menu = el(doc, "div", OVERLAY + "overflow:auto;justify-content:safe center;" + backdrop);
     this.menuStatus = el(doc, "div", "font:italic 16px " + FONT + ";color:#ffb347;min-height:22px");
     this.select = el(doc, "div", OVERLAY + "background:radial-gradient(ellipse at center,#1d1030 0%,#07040c 100%);z-index:31;overflow:auto;justify-content:flex-start;padding:16px 8px;box-sizing:border-box");
     this.end = el(doc, "div", OVERLAY + "background:radial-gradient(ellipse at center,#0e2a1acc 0%,#04100af0 100%);pointer-events:none");
@@ -112,7 +115,7 @@ export class Screens {
       doc,
       "div",
       "font:italic 18px " + FONT + ";max-width:480px;padding:0 12px",
-      "Encontre a chave no sótão, destranque a porta da frente e escape sem a bruxa te ouvir.",
+      "Encontre a chave escondida na mansão, destranque a porta da frente e escape sem a bruxa te ouvir.",
     );
     const play = el(doc, "button", BUTTON, "Jogar sozinha(o)");
     play.addEventListener("click", () => handlers.onPlay());
@@ -156,8 +159,14 @@ export class Screens {
       doc,
       "div",
       "font:14px " + FONT + ";opacity:.8;max-width:520px;padding:0 12px",
-      this.touch ? "Joystick para andar, arraste para olhar. Agache para ficar mais silenciosa(o)." : "WASD ou setas: andar. Shift: correr. Ctrl: agachar. E ou Espaço: interagir.",
+      this.touch ? "Joystick para andar, arraste para olhar. Agache para ficar mais silenciosa(o). O botão Lampião acende e apaga." : "WASD ou setas: andar. Shift: correr. Ctrl: agachar. E ou Espaço: interagir. F: lampião.",
     );
+    const padHelp = el(doc, "div", "", "Controle: analógico esquerdo anda, direito olha, A interage, B agacha, X ou RT corre.");
+    if (this.touch) {
+      padHelp.style.display = "none";
+      doc.defaultView?.addEventListener("gamepadconnected", () => (padHelp.style.display = ""));
+    }
+    help.append(padHelp);
     const credits = el(doc, "div", "font-size:12px;opacity:.7", "Chapéus: modelos Meshy (meshy.ai), CC BY 4.0, adaptados. ");
     const link = el(doc, "a", "color:#ffb347", "Créditos");
     link.href = "assets/licenses/personagens.txt";
@@ -176,6 +185,8 @@ export class Screens {
     let selected: number | null = null;
     const confirm = el(doc, "button", BUTTON, "Começar");
     const back = el(doc, "button", BUTTON + ";background:#3a2a4a;color:#f3e6ff", "Voltar");
+    this.backButton = back;
+    this.confirmButton = confirm;
     const refresh = (): void => {
       this.selectCards.forEach((card, i) => {
         const on = i === selected;
@@ -219,6 +230,41 @@ export class Screens {
         refresh();
       },
     };
+  }
+
+  /** Navegação dos menus pelo controle de videogame. */
+  padMenu(step: number, turn: number, accept: boolean, back: boolean): void {
+    if (!step && !turn && !accept && !back) return;
+    const selecting = this.select.style.display === "flex";
+    const root = selecting ? this.select : this.menu;
+    if (root.style.display !== "flex") return;
+    if (back && selecting) {
+      this.backButton?.click();
+      return;
+    }
+    const items = [...root.querySelectorAll<HTMLButtonElement | HTMLInputElement>("button, input[type=range]")].filter((item) => !item.disabled);
+    if (items.length === 0) return;
+    const index = items.indexOf(this.doc.activeElement as HTMLButtonElement);
+    let target = items[Math.max(index, 0)]!;
+    const slider = target.type === "range" ? (target as HTMLInputElement) : null;
+    const move = slider ? step : step || turn;
+    if (slider && turn) {
+      if (turn > 0) slider.stepUp(2);
+      else slider.stepDown(2);
+      slider.dispatchEvent(new Event("input"));
+    }
+    if (move && index >= 0) target = items[(index + move + items.length) % items.length]!;
+    this.focusPad(target);
+    if (!accept || slider) return;
+    target.click();
+    if (selecting && this.confirmButton && this.selectCards.includes(target as HTMLButtonElement)) this.focusPad(this.confirmButton);
+  }
+
+  private focusPad(target: HTMLElement): void {
+    if (this.padTarget) this.padTarget.style.outline = "";
+    this.padTarget = target;
+    target.style.outline = "3px solid #ffb347";
+    target.focus();
   }
 
   setThumbnails(urls: readonly (string | null)[]): void {
@@ -270,7 +316,13 @@ export class Screens {
     }, seconds * 1000);
   }
 
-  showVictory(visible: boolean, hint: string): void {
+  showVictory(visible: boolean, hint: string, overScene = false): void {
+    this.end.style.background = overScene
+      ? "linear-gradient(to bottom,transparent 58%,#04100ae6 100%)"
+      : "radial-gradient(ellipse at center,#0e2a1acc 0%,#04100af0 100%)";
+    this.end.style.justifyContent = overScene ? "flex-end" : "center";
+    this.end.style.paddingBottom = overScene ? "max(36px,env(safe-area-inset-bottom))" : "0";
+    this.end.style.boxSizing = "border-box";
     this.endTitle.textContent = "Você escapou!";
     this.endHint.textContent = hint;
     this.end.style.display = visible ? "flex" : "none";

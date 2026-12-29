@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildGrid, MAX_STEP, type Cell } from "./Grid";
-import { CELL, EXIT_POINT, FLOOR_HEIGHT, HIDING_SPOTS, KEY_ITEM, PLAYER_SPAWNS, PROPS, STAIRS, WITCH_ROUTINE, WITCH_START } from "./Layout";
+import { CELL, EXIT_POINT, FLOOR_HEIGHT, HIDING_SPOTS, KEY_SPOTS, PLAYER_SPAWNS, PROPS, STAIRS, WITCH_ROUTINE, WITCH_START } from "./Layout";
 
 const grid = buildGrid();
 const spawn = (i: number): Cell => ({ floor: 1, c: PLAYER_SPAWNS[i]![0], r: PLAYER_SPAWNS[i]![1] });
@@ -19,10 +19,12 @@ describe("TEST-020 mansão: navegação", () => {
     expect(EXIT_POINT.z).toBeLessThanOrEqual(grid.rows[-grid.base]! * CELL);
   });
 
-  it("a chave está em célula caminhável do andar 2 e é alcançável", () => {
-    const k = cellOf(KEY_ITEM.floor, KEY_ITEM.x, KEY_ITEM.z);
-    expect(grid.isWalkable(k.floor, k.c, k.r)).toBe(true);
-    expect(grid.path(spawn(0), k)).not.toBeNull();
+  it("todo lugar sorteável da chave é célula caminhável e alcançável", () => {
+    for (const s of KEY_SPOTS) {
+      const k = cellOf(s.floor, s.x, s.z);
+      expect(grid.isWalkable(k.floor, k.c, k.r), `${s.floor}:${s.x},${s.z}`).toBe(true);
+      expect(grid.path(spawn(0), k)).not.toBeNull();
+    }
   });
 
   it("todos os spawns ficam a pelo menos 25 m de caminho da bruxa", () => {

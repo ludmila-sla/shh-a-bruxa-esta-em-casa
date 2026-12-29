@@ -5,7 +5,8 @@ export type InputAction =
   | "moveRight"
   | "run"
   | "crouch"
-  | "interact";
+  | "interact"
+  | "lantern";
 
 export const ALL_ACTIONS: readonly InputAction[] = [
   "moveForward",
@@ -15,6 +16,7 @@ export const ALL_ACTIONS: readonly InputAction[] = [
   "run",
   "crouch",
   "interact",
+  "lantern",
 ];
 
 export type KeyMap = Readonly<Record<string, InputAction>>;
@@ -34,6 +36,7 @@ export const DEFAULT_KEY_MAP: KeyMap = {
   KeyC: "crouch",
   KeyE: "interact",
   Space: "interact",
+  KeyF: "lantern",
 };
 
 export type ActionState = Readonly<Record<InputAction, boolean>>;
@@ -56,14 +59,16 @@ export interface KeyEventLike {
 
 export type ActionListener = (action: InputAction, active: boolean) => void;
 
+export type VirtualSource = "touch" | "pad";
+
 export function actionForKey(code: string, keyMap: KeyMap = DEFAULT_KEY_MAP): InputAction | undefined {
   return Object.prototype.hasOwnProperty.call(keyMap, code) ? keyMap[code] : undefined;
 }
 
 export class InputManager {
   private readonly heldKeys = new Set<string>();
-  private readonly virtualActions = new Set<InputAction>();
-  private analog: MoveAxes | undefined;
+  private readonly virtualActions = { touch: new Set<InputAction>(), pad: new Set<InputAction>() };
+  private readonly analog = new Map<VirtualSource, MoveAxes>();
   private readonly pressedThisFrame = new Set<InputAction>();
   private readonly listeners = new Set<ActionListener>();
   private attachedTarget: KeyTarget | undefined;
@@ -93,28 +98,28 @@ export class InputManager {
     return () => this.listeners.delete(listener);
   }
 
-  setVirtualAction(action: InputAction, active: boolean): void {
+  setVirtualAction(action: InputAction, active: boolean, source: VirtualSource = "touch"): void {
     const wasActive = this.isActive(action);
-    if (active) this.virtualActions.add(action);
-    else this.virtualActions.delete(action);
+    if (active) this.virtualActions[source].add(action);
+    else this.virtualActions[source].delete(action);
     const nowActive = this.isActive(action);
     if (nowActive === wasActive) return;
     if (nowActive) this.pressedThisFrame.add(action);
     this.emit(action, nowActive);
   }
 
-  setAnalogMove(x: number, z: number): void {
+  setAnalogMove(x: number, z: number, source: VirtualSource = "touch"): void {
     const length = Math.hypot(x, z);
     if (!Number.isFinite(length) || length === 0) {
-      this.analog = undefined;
+      this.analog.delete(source);
       return;
     }
     const scale = length > 1 ? 1 / length : 1;
-    this.analog = { x: x * scale, z: z * scale };
+    this.analog.set(source, { x: x * scale, z: z * scale });
   }
 
   isActive(action: InputAction): boolean {
-    if (this.virtualActions.has(action)) return true;
+    if (this.virtualActions.touch.has(action) || this.virtualActions.pad.has(action)) return true;
     for (const code of this.heldKeys) {
       if (actionForKey(code, this.keyMap) === action) return true;
     }
@@ -136,10 +141,11 @@ export class InputManager {
   }
 
   getMoveAxes(): MoveAxes {
-    const digital = computeMoveAxes(this.getState());
-    const analog = this.analog;
-    if (!analog) return digital;
-    return Math.hypot(analog.x, analog.z) >= Math.hypot(digital.x, digital.z) ? analog : digital;
+    let best = computeMoveAxes(this.getState());
+    for (const analog of this.analog.values()) {
+      if (Math.hypot(analog.x, analog.z) >= Math.hypot(best.x, best.z)) best = analog;
+    }
+    return best;
   }
 
   private readonly onKeyDown = (event: KeyEventLike): void => {
@@ -172,8 +178,9 @@ export class InputManager {
   private releaseAll(): void {
     const active = ALL_ACTIONS.filter((action) => this.isActive(action));
     this.heldKeys.clear();
-    this.virtualActions.clear();
-    this.analog = undefined;
+    this.virtualActions.touch.clear();
+    this.virtualActions.pad.clear();
+    this.analog.clear();
     for (const action of active) this.emit(action, false);
   }
 

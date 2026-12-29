@@ -53,7 +53,7 @@ def de_escada(o):
     return False
 
 
-def juntar(objs, andar, chao, dg):
+def juntar(objs, andar, chao, dg, cortar=True):
     """Uma malha por material, para poucas chamadas de desenho no jogo.
 
     Como a câmera enxerga o cômodo por cima, saem as faces voltadas para cima na altura do teto
@@ -74,9 +74,9 @@ def juntar(objs, andar, chao, dg):
             escada = de_escada(o)
             for p in me.polygons:
                 n = mw.to_3x3() @ p.normal
-                if not escada and n.normalized().z > 0.5 and min(pontos[i].z for i in p.vertices) > chao + CORTE_TETO:
+                if cortar and not escada and n.normalized().z > 0.5 and min(pontos[i].z for i in p.vertices) > chao + CORTE_TETO:
                     continue
-                if not escada and n.normalized().z < -0.9 and max(pontos[i].z for i in p.vertices) < chao + CORTE_FUNDO:
+                if cortar and not escada and n.normalized().z < -0.9 and max(pontos[i].z for i in p.vertices) < chao + CORTE_FUNDO:
                     continue
                 g["f"].append([base + i for i in p.vertices])
                 g["s"].append(p.use_smooth)

@@ -4,6 +4,9 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { APPEARANCES } from "../art/Appearance";
 import { NEUTRAL_POSE } from "../art/Animation";
 import { MODEL_YAW_OFFSET, spawnCharacter, type CharacterView } from "../art/CharacterModel";
+import { createLanternModel, type LanternModel } from "../art/LanternModel";
+import type { LanternCode } from "../game/Lantern";
+import { traitsFor, type Traits } from "../game/Traits";
 import type { AssetLibrary } from "../assets/AssetLoader";
 import { PLAYER_HEIGHT, approachAngle } from "../player/Player";
 import { Interpolator, type PlayerState } from "./protocol";
@@ -22,7 +25,9 @@ export interface RemotePlayer {
   hidden: boolean;
   movement: number;
   captured: boolean;
-  readonly quiet: boolean;
+  readonly traits: Traits;
+  readonly lamp: LanternModel;
+  lantern: LanternCode;
 }
 
 /** Jogadores remotos: modelo, interpolação e estado anunciado por cada um. */
@@ -57,7 +62,10 @@ export class RemotePlayers {
       view.root.parent = mesh;
       view.root.position.set(0, -PLAYER_HEIGHT / 2, 0);
     }
-    const remote: RemotePlayer = { id, mesh, view, interp: new Interpolator(), hidden: false, movement: 0, captured: false, quiet: look.quiet === true };
+    const remote: RemotePlayer = { id, mesh, view, interp: new Interpolator(), hidden: false, movement: 0, captured: false, traits: traitsFor(look.id), lamp: createLanternModel(this.scene, `lampiao-${id}`), lantern: 0 };
+    remote.lamp.node.parent = mesh;
+    remote.lamp.node.position.set(0.38, -0.3, 0.22);
+    remote.lamp.show(0);
     this.players.set(id, remote);
     return remote;
   }
@@ -67,12 +75,14 @@ export class RemotePlayers {
     remote.interp.push({ time: now, x: state.x, y: state.y, z: state.z, yaw: state.yaw });
     remote.hidden = state.hid === 1;
     remote.movement = state.mv;
+    remote.lantern = state.lt;
   }
 
   remove(id: string): void {
     const remote = this.players.get(id);
     if (!remote) return;
     remote.view?.dispose();
+    remote.lamp.dispose();
     remote.mesh.dispose();
     this.players.delete(id);
   }
@@ -90,6 +100,7 @@ export class RemotePlayers {
         remote.mesh.position.set(sample.x, sample.y + PLAYER_HEIGHT / 2, sample.z);
         remote.mesh.rotation.y = approachAngle(remote.mesh.rotation.y, sample.yaw, Math.min(1, dt * 12));
       }
+      remote.lamp.show(remote.hidden ? 0 : remote.lantern);
       if (remote.view) {
         remote.view.root.rotation.y = MODEL_YAW_OFFSET;
         remote.view.setVisible(!remote.hidden);

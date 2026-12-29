@@ -11,9 +11,18 @@ export interface Perception {
   readonly displaced: Cell | null;
 }
 
+export interface Spot {
+  readonly x: number;
+  readonly z: number;
+}
+
 export interface HideCell {
   readonly id: string;
   readonly cell: Cell;
+  /** Onde a bruxa para diante do esconderijo. */
+  readonly stand?: Spot;
+  /** Para onde ela olha quando para ali. */
+  readonly look?: Spot;
 }
 
 export interface BrainOutput {
@@ -23,6 +32,9 @@ export interface BrainOutput {
   readonly lookAround: boolean;
   readonly activity: RoutineStop["activity"] | null;
   readonly inspect: string | null;
+  readonly pull: string | null;
+  readonly stand: Spot | null;
+  readonly look: Spot | null;
 }
 
 export type Measure = (from: Cell, to: Cell) => number;
@@ -44,6 +56,10 @@ export class WitchBrain {
   private inspectLeft = 0;
   private shouldInspect = false;
   private pendingInspect: string | null = null;
+  private readonly known = new Set<string>();
+  private pulling: HideCell | null = null;
+  private pullLeft = 0;
+  private pendingPull: string | null = null;
 
   constructor(
     private readonly stops: readonly RoutineStop[],
@@ -61,7 +77,21 @@ export class WitchBrain {
     return this.stopIndex;
   }
 
+  /** A bruxa viu alguém entrar no esconderijo: ela irá até lá buscar. */
+  sawEntering(id: string): void {
+    if (this.hides.some((h) => h.id === id)) this.known.add(id);
+  }
+
+  /** Esconderijo desocupado (ou pessoa já capturada): deixa de ser alvo. */
+  forget(id: string): void {
+    this.known.delete(id);
+    if (this.pulling?.id === id) this.pulling = null;
+  }
+
   reset(): void {
+    this.known.clear();
+    this.pulling = null;
+    this.pendingPull = null;
     this.current = "PATRULHANDO";
     this.stopIndex = 0;
     this.wait = 0;
@@ -77,15 +107,38 @@ export class WitchBrain {
 
   update(dt: number, self: Cell, arrived: boolean, perception: Perception): BrainOutput {
     this.pendingInspect = null;
+    this.pendingPull = null;
     if (perception.playerVisible) {
+      this.pulling = null;
       this.lastSeen = perception.playerVisible;
       this.lostFor = 0;
       this.enter("PERSEGUINDO");
       this.goal = perception.playerVisible;
+    } else if (this.known.size > 0) {
+      this.fetch(dt, arrived);
     } else {
       this.step(dt, self, arrived, perception);
     }
     return this.output();
+  }
+
+  private fetch(dt: number, arrived: boolean): void {
+    if (!this.pulling || !this.known.has(this.pulling.id)) {
+      this.pulling = this.hides.find((h) => this.known.has(h.id))!;
+      this.pullLeft = Config.witch.pullSeconds;
+      this.enter("PERSEGUINDO");
+      this.goal = this.pulling.cell;
+      return;
+    }
+    this.goal = this.pulling.cell;
+    if (!arrived) return;
+    this.pullLeft -= dt;
+    if (this.pullLeft > 0) return;
+    this.pendingPull = this.pulling.id;
+    this.known.delete(this.pulling.id);
+    this.pulling = null;
+    this.lastSeen = this.goal;
+    this.lostFor = 0;
   }
 
   private stopCell(index: number): Cell {
@@ -200,6 +253,7 @@ export class WitchBrain {
   }
 
   private output(): BrainOutput {
+    const hide = this.pulling ?? (this.current === "PROCURANDO" ? this.inspecting : null);
     const speed =
       this.current === "PERSEGUINDO"
         ? Config.witch.chaseSpeed
@@ -214,6 +268,9 @@ export class WitchBrain {
       lookAround: this.current === "PROCURANDO" && !this.inspecting,
       activity: waiting ? this.stops[this.stopIndex]!.activity : null,
       inspect: this.pendingInspect,
+      pull: this.pendingPull,
+      stand: hide?.stand ?? null,
+      look: hide?.look ?? null,
     };
   }
 }

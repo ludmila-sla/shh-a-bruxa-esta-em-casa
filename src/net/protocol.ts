@@ -1,3 +1,6 @@
+import { EVENT_TEXT, type ComicEvent } from "../game/Events";
+import type { LanternCode } from "../game/Lantern";
+
 export const SEND_HZ = 12;
 export const NET_LIMITS = { coord: 200, floors: 4, depth: 5 } as const;
 
@@ -12,6 +15,7 @@ export interface PlayerState {
   readonly mv: Movement;
   readonly hid: 0 | 1;
   readonly ap: number;
+  readonly lt: LanternCode;
 }
 
 export interface Snapshot {
@@ -24,12 +28,13 @@ export interface Snapshot {
   readonly ws: number;
   readonly wmv: 0 | 1;
   readonly key: 0 | 1;
+  readonly ks: number;
   readonly unlocked: 0 | 1;
 }
 
 export interface Action {
   readonly t: "act";
-  readonly kind: "key" | "unlock" | "door" | "prop";
+  readonly kind: "key" | "unlock" | "door" | "prop" | "noise";
   readonly id: string;
   readonly v: 0 | 1;
 }
@@ -43,7 +48,12 @@ export interface Win {
   readonly t: "win";
 }
 
-export type GameMessage = PlayerState | Snapshot | Action | Capture | Win;
+export interface Scare {
+  readonly t: "evt";
+  readonly id: ComicEvent;
+}
+
+export type GameMessage = PlayerState | Snapshot | Action | Capture | Win | Scare;
 export type Incoming = GameMessage & { readonly from: string };
 
 const isNum = (v: unknown, min: number, max: number): v is number => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
@@ -61,17 +71,17 @@ export function parseGameMessage(raw: unknown): Incoming | null {
   const from = m.from;
   switch (m.t) {
     case "state":
-      if (isNum(m.x, -COORD, COORD) && isNum(m.y, -NET_LIMITS.depth, HEIGHT) && isNum(m.z, -COORD, COORD) && isNum(m.yaw, -10, 10) && isNum(m.mv, 0, 3) && Number.isInteger(m.mv) && isBit(m.hid) && isNum(m.ap, 0, 8) && Number.isInteger(m.ap)) {
-        return { t: "state", x: m.x, y: m.y, z: m.z, yaw: m.yaw, mv: m.mv as Movement, hid: m.hid, ap: m.ap, from };
+      if (isNum(m.x, -COORD, COORD) && isNum(m.y, -NET_LIMITS.depth, HEIGHT) && isNum(m.z, -COORD, COORD) && isNum(m.yaw, -10, 10) && isNum(m.mv, 0, 3) && Number.isInteger(m.mv) && isBit(m.hid) && isNum(m.ap, 0, 8) && Number.isInteger(m.ap) && isNum(m.lt, 0, 2) && Number.isInteger(m.lt)) {
+        return { t: "state", x: m.x, y: m.y, z: m.z, yaw: m.yaw, mv: m.mv as Movement, hid: m.hid, ap: m.ap, lt: m.lt as LanternCode, from };
       }
       return null;
     case "snap":
-      if (isNum(m.seq, 0, 1e9) && isNum(m.wx, -COORD, COORD) && isNum(m.wy, -NET_LIMITS.depth, HEIGHT) && isNum(m.wz, -COORD, COORD) && isNum(m.wyaw, -10, 10) && isNum(m.ws, 0, 4) && Number.isInteger(m.ws) && isBit(m.wmv) && isBit(m.key) && isBit(m.unlocked)) {
-        return { t: "snap", seq: m.seq, wx: m.wx, wy: m.wy, wz: m.wz, wyaw: m.wyaw, ws: m.ws, wmv: m.wmv, key: m.key, unlocked: m.unlocked, from };
+      if (isNum(m.seq, 0, 1e9) && isNum(m.wx, -COORD, COORD) && isNum(m.wy, -NET_LIMITS.depth, HEIGHT) && isNum(m.wz, -COORD, COORD) && isNum(m.wyaw, -10, 10) && isNum(m.ws, 0, 4) && Number.isInteger(m.ws) && isBit(m.wmv) && isBit(m.key) && isNum(m.ks, 0, 31) && Number.isInteger(m.ks) && isBit(m.unlocked)) {
+        return { t: "snap", seq: m.seq, wx: m.wx, wy: m.wy, wz: m.wz, wyaw: m.wyaw, ws: m.ws, wmv: m.wmv, key: m.key, ks: m.ks, unlocked: m.unlocked, from };
       }
       return null;
     case "act":
-      if ((m.kind === "key" || m.kind === "unlock" || m.kind === "door" || m.kind === "prop") && isId(m.id) && isBit(m.v)) {
+      if ((m.kind === "key" || m.kind === "unlock" || m.kind === "door" || m.kind === "prop" || m.kind === "noise") && isId(m.id) && isBit(m.v)) {
         return { t: "act", kind: m.kind, id: m.id, v: m.v, from };
       }
       return null;
@@ -79,6 +89,8 @@ export function parseGameMessage(raw: unknown): Incoming | null {
       return isId(m.target) ? { t: "cap", target: m.target, from } : null;
     case "win":
       return { t: "win", from };
+    case "evt":
+      return typeof m.id === "string" && Object.hasOwn(EVENT_TEXT, m.id) ? { t: "evt", id: m.id as ComicEvent, from } : null;
     default:
       return null;
   }

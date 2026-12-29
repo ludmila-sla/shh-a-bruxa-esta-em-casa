@@ -32,7 +32,7 @@ describe("TEST-025: validação e limites", () => {
   });
 
   it("valida conteúdo das mensagens de jogo", () => {
-    const base = { t: "state", x: 1, y: 3.4, z: 2, yaw: 0.5, mv: 1, hid: 0, ap: 2, from: "p2" };
+    const base = { t: "state", x: 1, y: 3.4, z: 2, yaw: 0.5, mv: 1, hid: 0, ap: 2, lt: 2, from: "p2" };
     expect(parseGameMessage(base)).not.toBeNull();
     expect(parseGameMessage({ ...base, x: 1e9 })).toBeNull();
     expect(parseGameMessage({ ...base, x: Number.NaN })).toBeNull();
@@ -42,6 +42,15 @@ describe("TEST-025: validação e limites", () => {
     expect(parseGameMessage({ t: "act", kind: "formatar", id: "x", v: 1, from: "p1" })).toBeNull();
     expect(parseGameMessage({ t: "cap", target: "p3", from: "p1" })).toEqual({ t: "cap", target: "p3", from: "p1" });
     expect(parseGameMessage(null)).toBeNull();
+  });
+
+  it("TEST-057: lampião, ruído de habilidade e susto só com valores conhecidos", () => {
+    const base = { t: "state", x: 1, y: 3.4, z: 2, yaw: 0.5, mv: 1, hid: 0, ap: 2, lt: 0, from: "p2" };
+    expect(parseGameMessage(base)).toMatchObject({ lt: 0 });
+    for (const lt of [undefined, 3, -1, 1.5, "2"]) expect(parseGameMessage({ ...base, lt })).toBeNull();
+    expect(parseGameMessage({ t: "act", kind: "noise", id: "shout", v: 1, from: "p2" })).not.toBeNull();
+    expect(parseGameMessage({ t: "evt", id: "batida", from: "p1" })).toEqual({ t: "evt", id: "batida", from: "p1" });
+    for (const id of ["nada", "constructor", "__proto__", 1, undefined]) expect(parseGameMessage({ t: "evt", id, from: "p1" })).toBeNull();
   });
 
   it("interpola entre amostras e gira pelo menor arco", () => {
@@ -104,7 +113,7 @@ describe("TEST-026: relay com vários clientes", () => {
     return { host, others, hostId: info.id };
   }
 
-  const snap = { t: "snap", seq: 1, wx: 3.2, wy: 0, wz: 4.1, wyaw: 1.1, ws: 3, wmv: 1, key: 0, unlocked: 0 } as const;
+  const snap = { t: "snap", seq: 1, wx: 3.2, wy: 0, wz: 4.1, wyaw: 1.1, ws: 3, wmv: 1, key: 0, ks: 3, unlocked: 0 } as const;
 
   it("2 clientes: anfitrião transmite a bruxa e o convidado recebe", async () => {
     const { host, others } = await session(1);
@@ -116,7 +125,7 @@ describe("TEST-026: relay com vários clientes", () => {
   it("5 clientes: bruxa idêntica para todos e estado dos jogadores repassado", async () => {
     const { host, others } = await session(4);
     host.client.send(snap);
-    others[0]!.client.send({ t: "state", x: 1, y: 3.4, z: 2, yaw: 0, mv: 1, hid: 0, ap: 1 });
+    others[0]!.client.send({ t: "state", x: 1, y: 3.4, z: 2, yaw: 0, mv: 1, hid: 0, ap: 1, lt: 1 });
     await until(() => others.every((o) => o.messages.some((m) => m.t === "snap")) && host.messages.length > 0);
     const seen = others.map((o) => o.messages.find((m) => m.t === "snap"));
     for (const s of seen) expect(s).toMatchObject({ wx: 3.2, wy: 0, wz: 4.1, wyaw: 1.1, ws: 3 });
@@ -130,6 +139,19 @@ describe("TEST-026: relay com vários clientes", () => {
     await wait(150);
     expect(others[1]!.messages.some((m) => m.t === "snap" || m.t === "cap")).toBe(false);
     expect(host.messages.some((m) => m.t === "snap" || m.t === "cap")).toBe(false);
+  });
+
+  it("TEST-057: só o anfitrião anuncia susto, e o ruído do convidado chega a ele", async () => {
+    const { host, others } = await session(2);
+    others[0]!.client.send({ t: "evt", id: "batida" });
+    others[0]!.client.send({ t: "act", kind: "noise", id: "shout", v: 1 });
+    await until(() => host.messages.some((m) => m.t === "act"));
+    await wait(100);
+    expect(others[1]!.messages.some((m) => m.t === "evt")).toBe(false);
+    expect(host.messages.some((m) => m.t === "evt")).toBe(false);
+    host.client.send({ t: "evt", id: "passos" });
+    await until(() => others.every((o) => o.messages.some((m) => m.t === "evt")));
+    for (const o of others) expect(o.messages.find((m) => m.t === "evt")).toMatchObject({ id: "passos" });
   });
 
   it("captura individual chega a todos com o alvo correto", async () => {

@@ -28,6 +28,8 @@ export class CaptureScreen {
 
   private readonly touch: boolean;
 
+  private readonly hint: HTMLElement;
+
   constructor(parent: HTMLElement, options: { touch?: boolean; onTap?: () => void } = {}) {
     this.touch = options.touch ?? false;
     this.element = parent.ownerDocument.createElement("div");
@@ -36,9 +38,10 @@ export class CaptureScreen {
     const title = parent.ownerDocument.createElement("div");
     title.textContent = "A bruxa te pegou!";
     const hint = parent.ownerDocument.createElement("div");
+    this.hint = hint;
     hint.style.cssText = "font:italic 20px Georgia,serif;color:#ffb347;text-shadow:0 0 8px #c4500f";
-    hint.textContent = this.touch ? "Toque para tentar de novo" : "Pressione E ou Espaço para tentar de novo";
     this.element.append(title, hint);
+    this.setPad(false);
     if (this.touch && options.onTap) {
       this.element.addEventListener("pointerdown", (event) => {
         event.preventDefault();
@@ -46,6 +49,10 @@ export class CaptureScreen {
       });
     }
     parent.appendChild(this.element);
+  }
+
+  setPad(pad: boolean): void {
+    this.hint.textContent = pad ? "Aperte A para tentar de novo" : this.touch ? "Toque para tentar de novo" : "Pressione E ou Espaço para tentar de novo";
   }
 
   setVisible(visible: boolean): void {

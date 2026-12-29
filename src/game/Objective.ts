@@ -1,7 +1,7 @@
 export type ObjectiveStage = "CHAVE" | "PORTA" | "FUGA" | "VENCEU";
 
 export const OBJECTIVE_TEXT: Readonly<Record<ObjectiveStage, string>> = {
-  CHAVE: "Encontre a chave dourada no sótão",
+  CHAVE: "Encontre a chave dourada escondida na mansão",
   PORTA: "Destranque a porta da frente",
   FUGA: "Corra para fora!",
   VENCEU: "Você escapou!",

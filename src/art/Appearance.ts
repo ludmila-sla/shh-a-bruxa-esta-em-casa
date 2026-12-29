@@ -6,16 +6,14 @@ export interface Appearance extends CharacterOptions {
   readonly name: string;
   readonly blurb: string;
   readonly character: CharacterId;
-  /** Passos um nível mais baixos no ruído (andar vira agachado, correr vira andar). */
-  readonly quiet?: boolean;
 }
 
 export const APPEARANCES: readonly Appearance[] = [
-  { id: "sombra", name: "Sombra", blurb: "Capuz escuro e passos de gato. Some em qualquer canto.", character: "sombra" },
-  { id: "raposa", name: "Raposa", blurb: "Esperta e ágil. Sempre acha o caminho mais curto.", character: "raposa" },
-  { id: "escudeiro", name: "Escudeiro", blurb: "Armadura reluzente e coragem de sobra. Passos mais silenciosos.", character: "escudeiro", quiet: true },
-  { id: "urso", name: "Urso", blurb: "Grandalhão de coração mole. Tenta não fazer barulho.", character: "urso" },
-  { id: "lua", name: "Lua", blurb: "Estudiosa dos mistérios da casa, de vestido verde e chapéu pontudo.", character: "lua" },
+  { id: "sombra", name: "Sombra", blurb: "Passos de gato: a bruxa só nota bem de perto. Enxerga pouco no escuro.", character: "sombra" },
+  { id: "raposa", name: "Raposa", blurb: "Ágil: corre mais e some nos esconderijos com facilidade.", character: "raposa" },
+  { id: "escudeiro", name: "Escudeiro", blurb: "Armadura reluzente e pouca coragem: se algo cai, grita ou tropeça.", character: "escudeiro" },
+  { id: "urso", name: "Urso", blurb: "Enxerga longe, até no escuro, mas é barulhento e esbarra em tudo.", character: "urso" },
+  { id: "lua", name: "Lua", blurb: "Bruxa também: sente onde está a chave, e a dona da casa a sente.", character: "lua" },
 ];
 
 export const WITCH_APPEARANCE: Appearance = {
