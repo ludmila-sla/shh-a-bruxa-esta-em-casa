@@ -5,8 +5,9 @@ import { describe, expect, it } from "vitest";
 import { Config } from "../../core/Config";
 import { PLAYER_HEIGHT, PLAYER_RADIUS } from "../../player/Player";
 import { buildGrid } from "./Grid";
-import { CELL, EXIT_POINT, EXIT_RADIUS, FLOOR_HEIGHT, HIDING_SPOTS, KEY_ITEM, MAIN_DOOR_ID, OPENINGS, PLAYER_SPAWNS, PROPS, STAIRS, WITCH_ROUTINE } from "./Layout";
+import { CELL, EXIT_POINT, EXIT_RADIUS, FLOOR_HEIGHT, HIDING_SPOTS, KEY_SPOTS, MAIN_DOOR_ID, OPENINGS, PLAYER_SPAWNS, PROPS, STAIRS, WITCH_ROUTINE } from "./Layout";
 import { MANSION, furnitureCollider } from "./MansionData";
+import { hidePeek } from "./HidePeek";
 import { WALL_COLLIDER_HEIGHT, WALL_THICKNESS } from "./MansionBuilder";
 import { visibleFloors } from "./Visibility";
 
@@ -15,6 +16,7 @@ const DOOR_GAP = 1.16;
 const ARCH_GAP = 1.5;
 const EDGE = 0.1;
 const LIMIT = 36;
+const MIN_KEY_DISTANCE = 20;
 const grid = buildGrid();
 
 interface Box {
@@ -103,9 +105,23 @@ describe("TEST-041 mansão mobiliada: tudo continua alcançável", () => {
   });
 
   it("alcança a chave e a porta principal", () => {
-    expect(near(KEY_ITEM.floor, KEY_ITEM.x, KEY_ITEM.z, Config.player.interactDistance)).toBe(true);
+    const unreachable = KEY_SPOTS.filter((s) => !free(s.x, s.z, s.floor * FLOOR_HEIGHT) || !near(s.floor, s.x, s.z, STEP));
+    expect(unreachable).toEqual([]);
     const door = OPENINGS.find((o) => o.id === MAIN_DOOR_ID)!;
     expect(near(door.floor, (door.a[0] + 0.5) * CELL, door.b[1] * CELL, Config.player.interactDistance)).toBe(true);
+  });
+
+  it("TEST-047: a chave nunca fica perto da saída nem de onde o jogador começa", () => {
+    const origins = [
+      ...PLAYER_SPAWNS.map(([c, r]) => ({ floor: 1, c, r })),
+      grid.cellAt(EXIT_POINT.x, EXIT_POINT.z - EDGE, 0)!,
+    ];
+    const close = KEY_SPOTS.filter((s) => {
+      const goal = grid.cellAt(s.x, s.z, s.floor * FLOOR_HEIGHT)!;
+      return origins.some((o) => grid.path(o, goal)!.distance < MIN_KEY_DISTANCE);
+    });
+    expect(close).toEqual([]);
+    expect(new Set(KEY_SPOTS.map((s) => s.floor)).size).toBe(4);
   });
 
   it("usa todos os esconderijos e sai deles em ponto livre", () => {
@@ -115,6 +131,15 @@ describe("TEST-041 mansão mobiliada: tudo continua alcançável", () => {
         !free(h.exit[0], h.exit[1], h.floor * FLOOR_HEIGHT) ||
         !near(h.floor, h.exit[0], h.exit[1], STEP),
     ).map((h) => h.id);
+    expect(failed).toEqual([]);
+  });
+
+  it("TEST-046: a visão do esconderijo fica fora do móvel e a bruxa tem onde parar na frente", () => {
+    const failed = HIDING_SPOTS.filter((h) => {
+      const { camera, stand } = hidePeek(h);
+      const insideFurniture = boxes.some((b) => camera.x > b.x0 && camera.x < b.x1 && camera.z > b.z0 && camera.z < b.z1 && camera.y > b.bottom && camera.y < b.top);
+      return insideFurniture || !free(stand.x, stand.z, h.floor * FLOOR_HEIGHT) || !near(h.floor, stand.x, stand.z, STEP);
+    }).map((h) => h.id);
     expect(failed).toEqual([]);
   });
 

@@ -6,7 +6,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import "@babylonjs/core/Meshes/instancedMesh";
 import { HidingSpot } from "../HidingSpot";
-import { FLOOR_HEIGHT, HIDING_SPOTS, KEY_ITEM, PROPS, type HideSpec, type PropSpec } from "./Layout";
+import { FLOOR_HEIGHT, HIDING_SPOTS, KEY_SPOTS, PROPS, type HideSpec, type PropSpec } from "./Layout";
 import { MANSION, furnitureCollider } from "./MansionData";
 
 const MAX_LAMP_HEIGHT = 2;
@@ -35,6 +35,7 @@ export interface KeyItem {
   readonly floor: number;
   readonly x: number;
   readonly z: number;
+  place(spot: { floor: number; x: number; z: number }): void;
 }
 
 export interface Furnishing {
@@ -148,15 +149,28 @@ export function furnishMansion(scene: Scene): Furnishing {
   shaft.position.z = 0.16;
   shaft.material = gold;
   for (const m of [ring, shaft]) m.isPickable = false;
-  keyNode.position.set(KEY_ITEM.x, KEY_ITEM.floor * FLOOR_HEIGHT + 0.95, KEY_ITEM.z);
-  lamps.push({ floor: KEY_ITEM.floor, x: KEY_ITEM.x, y: KEY_ITEM.floor * FLOOR_HEIGHT + 1.1, z: KEY_ITEM.z });
+  const keyLamp = { floor: 0, x: 0, y: 0, z: 0 };
+  lamps.push(keyLamp);
+  const key = {
+    node: keyNode,
+    floor: 0,
+    x: 0,
+    z: 0,
+    place(spot: { floor: number; x: number; z: number }): void {
+      const base = spot.floor * FLOOR_HEIGHT;
+      Object.assign(key, { floor: spot.floor, x: spot.x, z: spot.z });
+      Object.assign(keyLamp, { floor: spot.floor, x: spot.x, y: base + 1.1, z: spot.z });
+      keyNode.position.set(spot.x, base + 0.95, spot.z);
+    },
+  };
+  key.place(KEY_SPOTS[0]!);
 
   const colliders = mergeSolids(colliderBoxes, root);
   return {
     lamps,
     hides,
     props: propEntries,
-    key: { node: keyNode, floor: KEY_ITEM.floor, x: KEY_ITEM.x, z: KEY_ITEM.z },
+    key,
     colliders,
   };
 }

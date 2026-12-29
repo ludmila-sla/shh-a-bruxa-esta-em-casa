@@ -15,6 +15,7 @@ function state(overrides: Partial<ActionState>): ActionState {
     run: false,
     crouch: false,
     interact: false,
+    lantern: false,
     ...overrides,
   };
 }
@@ -78,5 +79,19 @@ describe("approachAngle", () => {
   it("toma o caminho mais curto pela volta", () => {
     const next = approachAngle(Math.PI - 0.1, -Math.PI + 0.1, 1);
     expect(Math.cos(next)).toBeCloseTo(Math.cos(-Math.PI + 0.1));
+  });
+});
+
+describe("TEST-055 velocidade por personagem", () => {
+  it("multiplica a velocidade e devolve o quanto tentou andar", () => {
+    const moves: Array<{ x: number; z: number }> = [];
+    const controller = new PlayerController(
+      { move: (vector) => moves.push(vector) },
+      { getState: () => state({ moveForward: true }), getMoveAxes: () => ({ x: 0, z: 1 }), endFrame: () => undefined },
+      () => CAMERA_LOOKING_PLUS_Z,
+      () => 1.15,
+    );
+    expect(controller.update(1)).toBeCloseTo(Config.player.walkSpeed * 1.15);
+    expect(moves[0]?.z).toBeCloseTo(Config.player.walkSpeed * 1.15);
   });
 });

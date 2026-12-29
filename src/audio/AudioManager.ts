@@ -14,7 +14,7 @@ const TONES: Partial<Record<NoiseSource, Tone>> = {
   doorRusty: { type: "sawtooth", from: 220, to: 90, seconds: 0.6, gain: 0.18 },
 };
 
-export type Cue = "footstep" | "pickup" | "unlock" | "meow" | "crash" | "squeak" | "win" | "lose" | "alert";
+export type Cue = "footstep" | "pickup" | "unlock" | "meow" | "crash" | "squeak" | "win" | "lose" | "alert" | "scream" | "lantern" | "knock" | "steps" | "whisper";
 
 const CUES: Readonly<Record<Cue, readonly Tone[]>> = {
   footstep: [{ type: "triangle", from: 90, to: 60, seconds: 0.08, gain: 0.05 }],
@@ -26,7 +26,10 @@ const CUES: Readonly<Record<Cue, readonly Tone[]>> = {
     { type: "square", from: 300, to: 200, seconds: 0.1, gain: 0.08 },
     { type: "sine", from: 520, to: 780, seconds: 0.4, gain: 0.12 },
   ],
-  meow: [{ type: "sawtooth", from: 520, to: 880, seconds: 0.45, gain: 0.07 }],
+  meow: [
+    { type: "sawtooth", from: 520, to: 920, seconds: 0.25, gain: 0.08 },
+    { type: "sawtooth", from: 920, to: 430, seconds: 0.55, gain: 0.08 },
+  ],
   crash: [
     { type: "sawtooth", from: 180, to: 40, seconds: 0.5, gain: 0.2 },
     { type: "square", from: 90, to: 30, seconds: 0.4, gain: 0.15 },
@@ -39,7 +42,26 @@ const CUES: Readonly<Record<Cue, readonly Tone[]>> = {
   ],
   lose: [{ type: "sawtooth", from: 400, to: 60, seconds: 0.9, gain: 0.16 }],
   alert: [{ type: "square", from: 300, to: 420, seconds: 0.3, gain: 0.08 }],
+  scream: [{ type: "sawtooth", from: 700, to: 1300, seconds: 0.6, gain: 0.14 }],
+  lantern: [{ type: "square", from: 1200, to: 700, seconds: 0.05, gain: 0.05 }],
+  knock: [
+    { type: "sine", from: 130, to: 70, seconds: 0.14, gain: 0.22 },
+    { type: "sine", from: 130, to: 70, seconds: 0.14, gain: 0.22 },
+    { type: "sine", from: 130, to: 70, seconds: 0.14, gain: 0.22 },
+  ],
+  steps: [
+    { type: "triangle", from: 75, to: 45, seconds: 0.16, gain: 0.12 },
+    { type: "triangle", from: 70, to: 42, seconds: 0.16, gain: 0.1 },
+    { type: "triangle", from: 65, to: 40, seconds: 0.16, gain: 0.08 },
+    { type: "triangle", from: 60, to: 38, seconds: 0.16, gain: 0.06 },
+  ],
+  whisper: [
+    { type: "sawtooth", from: 2600, to: 1900, seconds: 0.35, gain: 0.018 },
+    { type: "sawtooth", from: 2100, to: 2900, seconds: 0.45, gain: 0.014 },
+  ],
 };
+
+const SPACING: Partial<Record<Cue, number>> = { win: 0.7, pickup: 0.7, meow: 0.9, knock: 2, steps: 2.6, whisper: 1.2 };
 
 const MUSIC_NOTES = [110, 130.8, 146.8, 164.8, 130.8, 98, 123.5, 146.8];
 
@@ -125,7 +147,7 @@ export class AudioManager implements SoundPlayer {
     let delay = 0;
     for (const tone of CUES[name]) {
       this.tone(tone, delay);
-      delay += name === "win" || name === "pickup" ? tone.seconds * 0.7 : 0;
+      delay += tone.seconds * (SPACING[name] ?? 0);
     }
   }
 

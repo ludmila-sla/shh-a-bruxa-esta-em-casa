@@ -157,6 +157,7 @@ describe("computeMoveAxes", () => {
       run: false,
       crouch: false,
       interact: false,
+      lantern: false,
     };
     expect(computeMoveAxes(state)).toEqual({ x: 0, z: 0 });
   });
@@ -225,5 +226,11 @@ describe("fontes virtuais", () => {
     expect(input.isActive("run")).toBe(false);
     expect(input.getMoveAxes()).toEqual({ x: 0, z: 0 });
     expect(events.filter(([, on]) => !on).map(([a]) => a).sort()).toEqual(["moveForward", "run"]);
+  });
+});
+
+describe("TEST-055 lampião", () => {
+  it("F apaga e acende", () => {
+    expect(actionForKey("KeyF")).toBe("lantern");
   });
 });

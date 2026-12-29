@@ -92,12 +92,16 @@ export class Witch {
     if (Math.abs(targetPoint.y - this.mesh.position.y) > 2.2) return false;
     const params = { ...Config.witch.vision, distance: Config.witch.vision.distance * scale };
     if (!isWithinCone(this.position, this.mesh.rotation.y, { x: targetPoint.x, z: targetPoint.z }, params)) return false;
+    return this.hasClearLine(target.mesh, targetHeightOffset);
+  }
+
+  hasClearLine(target: Mesh, targetHeightOffset = 0.5): boolean {
     const eye = new Vector3(this.mesh.position.x, this.feetY + Config.witch.vision.eyeHeight, this.mesh.position.z);
-    const toTarget = targetPoint.subtract(eye);
+    const toTarget = target.position.add(new Vector3(0, targetHeightOffset, 0)).subtract(eye);
     const length = toTarget.length();
     if (length === 0) return true;
     const ray = new Ray(eye, toTarget.scale(1 / length), length);
-    const hit = this.mesh.getScene().pickWithRay(ray, (mesh) => mesh.metadata?.opaque === true && mesh !== this.mesh && mesh !== target.mesh);
+    const hit = this.mesh.getScene().pickWithRay(ray, (mesh) => mesh.metadata?.opaque === true && mesh !== this.mesh && mesh !== target);
     return !hit?.hit;
   }
 
@@ -109,10 +113,19 @@ export class Witch {
     this.view?.update(dt);
   }
 
+  place(x: number, feetY: number, z: number, yaw: number): void {
+    this.cell = this.grid.cellAt(x, z, feetY) ?? this.cell;
+    this.feetY = feetY;
+    this.arrived = false;
+    this.nav.reset();
+    this.mesh.position.set(x, feetY + WITCH_HEIGHT / 2, z);
+    this.mesh.rotation.y = yaw;
+  }
+
   update(dt: number, perception: Perception): BrainOutput {
     const pose = { x: this.mesh.position.x, z: this.mesh.position.z, feetY: this.feetY };
     const out = this.brain.update(dt, this.cell, this.arrived, perception);
-    const step = this.nav.step(pose, out.goal, null, out.speed, dt);
+    const step = this.nav.step(pose, out.goal, out.stand, out.speed, dt);
     this.cell = step.cell;
     this.arrived = step.arrived;
     this.mesh.position.set(step.x, step.feetY + WITCH_HEIGHT / 2, step.z);
@@ -120,6 +133,9 @@ export class Witch {
     if (step.yaw !== null) {
       this.mesh.rotation.y = approachAngle(this.mesh.rotation.y, step.yaw, TURN_RATE * dt);
       this.lookClock = 0;
+    } else if (step.arrived && out.look) {
+      const yaw = Math.atan2(out.look.x - step.x, out.look.z - step.z);
+      this.mesh.rotation.y = approachAngle(this.mesh.rotation.y, yaw, TURN_RATE * dt);
     } else if (out.lookAround) {
       this.lookClock += dt;
       this.mesh.rotation.y += Math.sin(this.lookClock * LOOK_SWEEP) * dt * 1.4;

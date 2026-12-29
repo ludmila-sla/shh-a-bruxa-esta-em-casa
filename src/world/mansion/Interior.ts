@@ -12,6 +12,7 @@ import dracoWrapperUrl from "@babylonjs/core/assets/Draco/draco_wasm_wrapper_glt
 import dracoBinaryUrl from "@babylonjs/core/assets/Draco/draco_decoder_gltf.wasm?url";
 import dracoFallbackUrl from "@babylonjs/core/assets/Draco/draco_decoder_gltf.js?url";
 import { MANSION, type MansionMaterial } from "./MansionData";
+import facade from "./fachada.json";
 
 /** O Blender usa Y para o fundo da casa; no jogo esse eixo é Z, com origem deslocada. */
 const MODEL_Z = 24;
@@ -22,7 +23,9 @@ export interface Interior {
   show(floors: readonly number[]): void;
 }
 
-export async function loadInterior(scene: Scene, base: string = import.meta.env.BASE_URL): Promise<Interior> {
+type Specs = Readonly<Record<string, MansionMaterial>>;
+
+function mansionLoader(scene: Scene, base: string, prefix: string, specs: Specs) {
   const absolute = (url: string): string => new URL(url, document.baseURI).href;
   DracoDecoder.DefaultConfiguration = {
     wasmUrl: absolute(dracoWrapperUrl),
@@ -44,7 +47,7 @@ export async function loadInterior(scene: Scene, base: string = import.meta.env.
   const material = (name: string, spec: MansionMaterial): StandardMaterial => {
     let found = materials.get(name);
     if (found) return found;
-    found = new StandardMaterial(`casa-${name}`, scene);
+    found = new StandardMaterial(`${prefix}-${name}`, scene);
     found.diffuseColor = new Color3(...spec.cor);
     found.ambientColor = FILL;
     const gloss = 1 - spec.rug;
@@ -62,32 +65,37 @@ export async function loadInterior(scene: Scene, base: string = import.meta.env.
     return found;
   };
 
+  return async (file: string) => {
+    const container = await LoadAssetContainerAsync(`${folder}${file}.glb`, scene);
+    const root = container.meshes[0]!;
+    root.rotationQuaternion = Quaternion.Identity();
+    root.scaling.setAll(1);
+    root.position.set(0, 0, MODEL_Z);
+    const originals = new Set<Material>();
+    for (const mesh of container.meshes.slice(1) as Mesh[]) {
+      const original = mesh.material;
+      if (!original) continue;
+      originals.add(original);
+      const spec = specs[original.name];
+      if (spec) mesh.material = material(original.name, spec);
+      mesh.sideOrientation = Material.ClockWiseSideOrientation;
+      mesh.isPickable = false;
+    }
+    container.addAllToScene();
+    for (const original of originals) original.dispose();
+    root.computeWorldMatrix(true);
+    for (const mesh of container.meshes) {
+      mesh.computeWorldMatrix(true);
+      mesh.freezeWorldMatrix();
+    }
+    return root;
+  };
+}
+
+export async function loadInterior(scene: Scene, base: string = import.meta.env.BASE_URL): Promise<Interior> {
+  const load = mansionLoader(scene, base, "casa", MANSION.materiais);
   const floors = await Promise.all(
-    Object.entries(MANSION.andares).map(async ([name, data]) => {
-      const container = await LoadAssetContainerAsync(`${folder}${name}.glb`, scene);
-      const root = container.meshes[0]!;
-      root.rotationQuaternion = Quaternion.Identity();
-      root.scaling.setAll(1);
-      root.position.set(0, 0, MODEL_Z);
-      const originals = new Set<Material>();
-      for (const mesh of container.meshes.slice(1) as Mesh[]) {
-        const original = mesh.material;
-        if (!original) continue;
-        originals.add(original);
-        const spec = MANSION.materiais[original.name];
-        if (spec) mesh.material = material(original.name, spec);
-        mesh.sideOrientation = Material.ClockWiseSideOrientation;
-        mesh.isPickable = false;
-      }
-      container.addAllToScene();
-      for (const original of originals) original.dispose();
-      root.computeWorldMatrix(true);
-      for (const mesh of container.meshes) {
-        mesh.computeWorldMatrix(true);
-        mesh.freezeWorldMatrix();
-      }
-      return { floor: data.floor, root };
-    }),
+    Object.entries(MANSION.andares).map(async ([name, data]) => ({ floor: data.floor, root: await load(name) })),
   );
 
   return {
@@ -96,6 +104,20 @@ export async function loadInterior(scene: Scene, base: string = import.meta.env.
         const wanted = visible.includes(floor);
         if (root.isEnabled(false) !== wanted) root.setEnabled(wanted);
       }
+    },
+  };
+}
+
+export interface Facade {
+  setVisible(visible: boolean): void;
+}
+
+export async function loadFacade(scene: Scene, base: string = import.meta.env.BASE_URL): Promise<Facade> {
+  const root = await mansionLoader(scene, base, "fachada", facade.materiais as unknown as Specs)("fachada");
+  root.setEnabled(false);
+  return {
+    setVisible(visible) {
+      root.setEnabled(visible);
     },
   };
 }

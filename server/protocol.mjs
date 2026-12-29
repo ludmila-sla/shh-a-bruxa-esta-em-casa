@@ -1,8 +1,8 @@
 export const MAX_MESSAGE_BYTES = 1024;
 export const MAX_PLAYERS = 6;
 export const CODE_PATTERN = /^[A-Z0-9]{6}$/;
-export const HOST_ONLY = new Set(["snap", "cap", "win"]);
-export const RELAYED = new Set(["state", "snap", "act", "cap", "win"]);
+export const HOST_ONLY = new Set(["snap", "cap", "win", "evt"]);
+export const RELAYED = new Set(["state", "snap", "act", "cap", "win", "evt"]);
 export const CONTROL = new Set(["create", "join"]);
 
 /**

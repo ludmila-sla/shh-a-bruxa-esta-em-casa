@@ -88,7 +88,6 @@ export function buildMansionShell(scene: Scene, grid: MansionGrid, noiseFor: (op
     let m = materials.get(key);
     if (!m) {
       m = make();
-      m.freeze();
       materials.set(key, m);
     }
     return m;

@@ -57,6 +57,8 @@ export class TouchUI {
     const runButton = this.button(doc, "Correr", "run", "right:112px;bottom:calc(24px + env(safe-area-inset-bottom))");
     const crouchButton = this.button(doc, "Agachar", "crouch", "right:24px;bottom:calc(104px + env(safe-area-inset-bottom))");
 
+    const lanternButton = this.button(doc, "Lampião", "lantern", "right:112px;bottom:calc(104px + env(safe-area-inset-bottom))");
+
     leftZone.addEventListener("pointerdown", this.onJoystickDown);
     leftZone.addEventListener("pointermove", this.onJoystickMove);
     leftZone.addEventListener("pointerup", this.onJoystickEnd);
@@ -66,7 +68,7 @@ export class TouchUI {
     rightZone.addEventListener("pointerup", this.onCameraEnd);
     rightZone.addEventListener("pointercancel", this.onCameraEnd);
 
-    this.root.append(leftZone, rightZone, this.base, this.interactButton, runButton, crouchButton);
+    this.root.append(leftZone, rightZone, this.base, this.interactButton, runButton, crouchButton, lanternButton);
     parent.appendChild(this.root);
 
     const win = doc.defaultView;

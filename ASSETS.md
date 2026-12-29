@@ -17,6 +17,7 @@ Os assets de terceiros são CC0 (domínio público), com as exceções indicadas
 | public/assets/mansao/terreo.glb | Projeto | gerado por `blender/comodos.py` | próprio do projeto | 2026-12-28 |
 | public/assets/mansao/andar1.glb | Projeto | gerado por `blender/comodos.py` | próprio do projeto | 2026-12-28 |
 | public/assets/mansao/sotao.glb | Projeto | gerado por `blender/comodos.py` | próprio do projeto | 2026-12-28 |
+| public/assets/mansao/fachada.glb | Projeto | gerado por `blender/exportar_fachada.py` | próprio do projeto | 2026-12-29 |
 | public/assets/mansao/tex/castle_wall_slates_cor.webp | Poly Haven | castle_wall_slates, polyhaven.com/a/castle_wall_slates | CC0 | 2026-12-28 |
 | public/assets/mansao/tex/castle_wall_slates_normal.webp | Poly Haven | castle_wall_slates, polyhaven.com/a/castle_wall_slates | CC0 | 2026-12-28 |
 | public/assets/mansao/tex/cobblestone_floor_08_cor.webp | Poly Haven | cobblestone_floor_08, polyhaven.com/a/cobblestone_floor_08 | CC0 | 2026-12-28 |
@@ -29,6 +30,8 @@ Os assets de terceiros são CC0 (domínio público), com as exceções indicadas
 | public/assets/mansao/tex/decrepit_wallpaper_normal.webp | Poly Haven | decrepit_wallpaper, polyhaven.com/a/decrepit_wallpaper | CC0 | 2026-12-28 |
 | public/assets/mansao/tex/marble_01_cor.webp | Poly Haven | marble_01, polyhaven.com/a/marble_01 | CC0 | 2026-12-28 |
 | public/assets/mansao/tex/marble_01_normal.webp | Poly Haven | marble_01, polyhaven.com/a/marble_01 | CC0 | 2026-12-28 |
+| public/assets/mansao/tex/roof_slates_02_cor.webp | Poly Haven | roof_slates_02, polyhaven.com/a/roof_slates_02 | CC0 | 2026-12-29 |
+| public/assets/mansao/tex/roof_slates_02_normal.webp | Poly Haven | roof_slates_02, polyhaven.com/a/roof_slates_02 | CC0 | 2026-12-29 |
 | public/assets/mansao/tex/stone_brick_wall_001_cor.webp | Poly Haven | stone_brick_wall_001, polyhaven.com/a/stone_brick_wall_001 | CC0 | 2026-12-28 |
 | public/assets/mansao/tex/stone_brick_wall_001_normal.webp | Poly Haven | stone_brick_wall_001, polyhaven.com/a/stone_brick_wall_001 | CC0 | 2026-12-28 |
 | public/assets/mansao/tex/velour_velvet_cor.webp | Poly Haven | velour_velvet, polyhaven.com/a/velour_velvet | CC0 | 2026-12-28 |

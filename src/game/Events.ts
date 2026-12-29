@@ -1,11 +1,26 @@
-export type ComicEvent = "gato" | "quadro" | "rato" | "porta" | "tropeco";
+import type { Cue } from "../audio/AudioManager";
+
+export type ComicEvent = "gato" | "quadro" | "rato" | "porta" | "tropeco" | "batida" | "passos" | "sussurro";
 
 export const EVENT_TEXT: Readonly<Record<ComicEvent, string>> = {
-  gato: "Miau! Um gato derrubou algo.",
+  gato: "Miau! Um gato aprontou no escuro.",
   quadro: "Um quadro despencou da parede!",
   rato: "Um ratinho passou correndo...",
   porta: "Uma porta rangeu sozinha.",
   tropeco: "Você tropeçou no tapete!",
+  batida: "Três batidas secas ecoam pela casa...",
+  passos: "Passos... mas não são seus.",
+  sussurro: "Alguém sussurrou bem perto de você.",
+};
+
+/** Som de cada susto; porta e quadro já soam pela própria ação. */
+export const EVENT_CUE: Readonly<Partial<Record<ComicEvent, Cue>>> = {
+  gato: "meow",
+  rato: "squeak",
+  tropeco: "crash",
+  batida: "knock",
+  passos: "steps",
+  sussurro: "whisper",
 };
 
 export interface SchedulerOptions {
@@ -13,7 +28,7 @@ export interface SchedulerOptions {
   readonly maxInterval: number;
 }
 
-export const DEFAULT_SCHEDULE: SchedulerOptions = { minInterval: 25, maxInterval: 55 };
+export const DEFAULT_SCHEDULE: SchedulerOptions = { minInterval: 12, maxInterval: 28 };
 
 /** Sorteia eventos cômicos com intervalo mínimo entre eles e sem repetir o último. */
 export class EventScheduler {

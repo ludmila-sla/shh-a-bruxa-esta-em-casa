@@ -39,16 +39,19 @@ export class PlayerController {
     private readonly player: MovablePlayer,
     private readonly input: MoveInput,
     private readonly getCameraAlpha: () => number,
+    private readonly getSpeedScale: () => number = () => 1,
   ) {}
 
-  update(deltaSeconds: number): void {
+  /** Move o jogador e devolve a distância que ele tentou percorrer. */
+  update(deltaSeconds: number): number {
     const vector = computeMoveVector(
       this.input.getMoveAxes(),
       this.getCameraAlpha(),
-      selectSpeed(this.input.getState()),
+      selectSpeed(this.input.getState()) * this.getSpeedScale(),
       deltaSeconds,
     );
     this.player.move(vector, deltaSeconds);
     this.input.endFrame();
+    return Math.hypot(vector.x, vector.z);
   }
 }

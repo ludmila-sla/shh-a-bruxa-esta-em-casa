@@ -91,6 +91,49 @@ describe("TEST-022 WitchBrain", () => {
     }
   });
 
+  it("TEST-045: só busca no esconderijo quem ela viu entrar", () => {
+    const unseen = new WitchBrain(stops, hides, measure);
+    unseen.update(0.1, at(0, 5, 2), false, { ...NO_PERCEPTION, playerVisible: at(0, 6, 2) });
+    const pulls = new Set<string | null>();
+    for (let t = 0; t < 20; t += 0.1) pulls.add(unseen.update(0.1, at(0, 7, 2), true, NO_PERCEPTION).pull);
+    expect(pulls).toEqual(new Set([null]));
+
+    const seen = new WitchBrain(stops, hides, measure);
+    seen.sawEntering("armario");
+    const going = seen.update(0.1, at(0, 5, 2), false, NO_PERCEPTION);
+    expect(going.state).toBe("PERSEGUINDO");
+    expect(going.goal).toEqual(hides[0]!.cell);
+    const pulled: (string | null)[] = [];
+    for (let t = 0; t < Config.witch.pullSeconds + 0.5; t += 0.1) pulled.push(seen.update(0.1, hides[0]!.cell, true, NO_PERCEPTION).pull);
+    expect(pulled.filter((id) => id !== null)).toEqual(["armario"]);
+  });
+
+  it("TEST-045: quem sai do esconderijo ou o reinício fazem ela desistir", () => {
+    for (const giveUp of [(b: WitchBrain) => b.forget("armario"), (b: WitchBrain) => b.reset()]) {
+      const brain = new WitchBrain(stops, hides, measure);
+      brain.sawEntering("armario");
+      brain.update(0.1, at(0, 5, 2), false, NO_PERCEPTION);
+      giveUp(brain);
+      const pulls = new Set<string | null>();
+      for (let t = 0; t < 8; t += 0.1) pulls.add(brain.update(0.1, hides[0]!.cell, true, NO_PERCEPTION).pull);
+      expect(pulls).toEqual(new Set([null]));
+    }
+  });
+
+  it("REV-015: ao perseguir quem está visível, larga a mira do esconderijo e depois volta a ele", () => {
+    const stand = { x: 1, z: 2 };
+    const brain = new WitchBrain(stops, [{ ...hides[0]!, stand, look: stand }], measure);
+    brain.sawEntering("armario");
+    expect(brain.update(0.1, at(0, 5, 2), false, NO_PERCEPTION).stand).toEqual(stand);
+    const chasing = brain.update(0.1, at(0, 5, 2), false, { ...NO_PERCEPTION, playerVisible: at(0, 2, 2) });
+    expect(chasing.goal).toEqual(at(0, 2, 2));
+    expect(chasing.stand).toBeNull();
+    expect(chasing.look).toBeNull();
+    const back = brain.update(0.1, at(0, 2, 2), false, NO_PERCEPTION);
+    expect(back.goal).toEqual(hides[0]!.cell);
+    expect(back.stand).toEqual(stand);
+  });
+
   it("reset volta ao estado inicial", () => {
     const brain = new WitchBrain(stops, hides, measure);
     brain.update(0.1, at(0, 1, 1), false, { ...NO_PERCEPTION, playerVisible: at(0, 4, 2) });

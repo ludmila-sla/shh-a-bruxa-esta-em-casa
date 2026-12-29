@@ -196,14 +196,6 @@ const HIDE_KINDS: Readonly<Record<string, HideKind>> = {
 
 const CURTAIN: HideSpec = { id: "cortina-sala", kind: "cortina", floor: 0, x: 33.6, z: 4.8, exit: [32.4, 4.8], size: [0.4, 2.8, 1.6] };
 
-export interface ItemSpec {
-  readonly id: string;
-  readonly kind: "chave";
-  readonly floor: number;
-  readonly x: number;
-  readonly z: number;
-}
-
 export interface PropSpec {
   readonly id: string;
   readonly kind: "vaso" | "radio" | "quadro";
@@ -216,7 +208,22 @@ export interface PropSpec {
   readonly stand?: boolean;
 }
 
-export const KEY_ITEM: ItemSpec = { id: "chave-mansao", kind: "chave", floor: 2, x: 3.3, z: 8.7 };
+export const KEY_SPOTS: readonly { floor: number; x: number; z: number }[] = [
+  { floor: -1, x: 4.5, z: 4.5 },
+  { floor: -1, x: 31.5, z: 4.5 },
+  { floor: -1, x: 1.5, z: 19.5 },
+  { floor: -1, x: 16.5, z: 19.5 },
+  { floor: 0, x: 1.5, z: 1.5 },
+  { floor: 0, x: 1.5, z: 22.5 },
+  { floor: 1, x: 1.5, z: 1.5 },
+  { floor: 1, x: 34.5, z: 4.5 },
+  { floor: 1, x: 1.5, z: 22.5 },
+  { floor: 1, x: 4.5, z: 10.5 },
+  { floor: 2, x: 3.3, z: 8.7 },
+  { floor: 2, x: 25.5, z: 10.5 },
+  { floor: 2, x: 1.5, z: 22.5 },
+  { floor: 2, x: 34.5, z: 22.5 },
+];
 
 export const PROPS: readonly PropSpec[] = [
   { id: "vaso-hall", kind: "vaso", floor: 0, x: 26.47, z: 22.18, y: 0.8 },

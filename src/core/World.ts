@@ -13,10 +13,20 @@ import { FLOOR_HEIGHT, MAIN_DOOR_ID } from "../world/mansion/Layout";
 import { visibleFloors } from "../world/mansion/Visibility";
 import type { NoiseSource } from "./Config";
 
-const LIGHT_COUNT = 2;
-const LIGHT_RANGE = 12;
+const LIGHT_COUNT = 1;
+const LIGHT_RANGE = 7;
+const LAMP_INTENSITY = 0.45;
 const LIGHT_FOLLOW = 5;
 const WRONG_FLOOR_PENALTY = 12;
+
+/** Onde e com que força o lampião ilumina. */
+export interface LanternLight {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly range: number;
+  readonly intensity: number;
+}
 
 export interface World {
   readonly grid: MansionGrid;
@@ -25,6 +35,7 @@ export interface World {
   readonly props: PropLibrary | null;
   readonly missingModels: readonly string[];
   updateLights(focus: { x: number; y: number; z: number }, dt: number): void;
+  setLantern(lantern: LanternLight | null): void;
 }
 
 export function lampScore(lamp: LampPoint, focus: { x: number; y: number; z: number }): number {
@@ -52,10 +63,23 @@ export function buildWorld(scene: Scene, assets: AssetLibrary | null, interior: 
     const light = new PointLight(`lamp-light-${i}`, new Vector3(12, 2, 9), scene);
     light.diffuse = color("#ffb86a");
     light.specular = color("#000000");
-    light.intensity = 1.1;
+    light.intensity = LAMP_INTENSITY;
     light.range = LIGHT_RANGE;
     lights.push(light);
   }
+
+  const lanternLight = new PointLight("lantern-light", new Vector3(12, 2, 9), scene);
+  lanternLight.diffuse = color("#ffc477");
+  lanternLight.specular = color("#000000");
+  lanternLight.setEnabled(false);
+
+  const setLantern = (lantern: LanternLight | null): void => {
+    lanternLight.setEnabled(lantern !== null);
+    if (!lantern) return;
+    lanternLight.position.set(lantern.x, lantern.y, lantern.z);
+    lanternLight.range = lantern.range;
+    lanternLight.intensity = lantern.intensity;
+  };
 
   const updateLights = (focus: { x: number; y: number; z: number }, dt: number): void => {
     interior?.show(visibleFloors(focus));
@@ -74,5 +98,5 @@ export function buildWorld(scene: Scene, assets: AssetLibrary | null, interior: 
     });
   };
 
-  return { grid, shell, furnishing, props, missingModels, updateLights };
+  return { grid, shell, furnishing, props, missingModels, updateLights, setLantern };
 }
